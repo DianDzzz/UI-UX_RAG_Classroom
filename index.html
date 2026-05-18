@@ -1,0 +1,1371 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sevi AI - Platform Pembelajaran Berbasis AI</title>
+    
+    <!-- Bootstrap 5 CSS via CDN -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <!-- Font Awesome untuk icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #1e1e24;
+            --bg-secondary: #2d2d31;
+            --bg-tertiary: #252529;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --text-muted: #707070;
+            --border-color: #404040;
+            --accent-color: #00d4ff;
+            --navbar-bg: #212529;
+        }
+
+        body.light-mode {
+            --bg-primary: #f5f5f5;
+            --bg-secondary: #ffffff;
+            --bg-tertiary: #f9f9f9;
+            --text-primary: #2c3e50;
+            --text-secondary: #555555;
+            --text-muted: #999999;
+            --border-color: #e0e0e0;
+            --accent-color: #0099cc;
+            --navbar-bg: #ffffff;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* Navbar */
+        .navbar-dark {
+            background-color: var(--navbar-bg) !important;
+            border-bottom: 2px solid var(--border-color);
+            transition: background-color 0.3s ease, border-color 0.3s ease;
+        }
+
+        body.light-mode .navbar-dark {
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--accent-color) !important;
+            letter-spacing: 1px;
+        }
+
+        /* Cards */
+        .card-course {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            height: 100%;
+        }
+
+        .card-course:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-color);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .card-course .card-body {
+            padding: 1.5rem;
+        }
+
+        .card-course .card-title {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 1.25rem;
+        }
+
+        .card-course .card-text {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        /* Buttons */
+        .btn-primary {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            color: #1e1e24;
+            border-radius: 8px;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: #00b8d4;
+            border-color: #00b8d4;
+        }
+
+        body.light-mode .btn-primary {
+            color: #ffffff;
+        }
+
+        .btn-outline-primary {
+            color: var(--accent-color);
+            border-color: var(--accent-color);
+            border-radius: 8px;
+        }
+
+        .btn-outline-primary:hover {
+            background-color: var(--accent-color);
+            color: var(--bg-primary);
+        }
+
+        .btn-success {
+            background-color: #28a745;
+            border-color: #28a745;
+            border-radius: 8px;
+        }
+
+        /* Form Controls */
+        .form-control, .form-select {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 8px;
+            transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: var(--bg-secondary);
+            border-color: var(--accent-color);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 0.2rem rgba(0, 212, 255, 0.25);
+        }
+
+        .form-control::placeholder {
+            color: var(--text-muted);
+        }
+
+        .form-label {
+            color: var(--text-primary);
+            font-weight: 500;
+        }
+
+        /* Login Page */
+        .login-container {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+        }
+
+        .login-card {
+            background-color: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 2rem;
+            width: 100%;
+            max-width: 400px;
+            border: 1px solid var(--border-color);
+        }
+
+        .login-card .card-title {
+            text-align: center;
+            color: var(--accent-color);
+            font-weight: 700;
+            font-size: 2rem;
+            margin-bottom: 1rem;
+        }
+
+        .login-card .card-subtitle {
+            text-align: center;
+            color: var(--text-secondary);
+            margin-bottom: 2rem;
+        }
+
+        /* Accordion */
+        .accordion {
+            --bs-accordion-bg: var(--bg-secondary);
+            --bs-accordion-border-color: var(--border-color);
+            --bs-accordion-btn-active-bg: var(--accent-color);
+            --bs-accordion-btn-active-border-color: var(--accent-color);
+            --bs-accordion-btn-active-color: #1e1e24;
+        }
+
+        .accordion-header {
+            color: var(--text-primary);
+        }
+
+        .accordion-button {
+            color: var(--text-primary);
+            background-color: var(--bg-secondary);
+        }
+
+        .accordion-button:not(.collapsed) {
+            box-shadow: inset 0 -1px 0 rgba(0, 0, 0, 0.125);
+        }
+
+        .accordion-body {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        /* List Group */
+        .list-group-item {
+            background-color: var(--bg-secondary);
+            border-color: var(--border-color);
+            color: var(--text-primary);
+        }
+
+        .list-group-item.active {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            color: #1e1e24;
+        }
+
+        /* Container */
+        .main-container {
+            padding: 2rem 1rem;
+        }
+
+        .page-header {
+            color: var(--text-primary);
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        /* Modal */
+        .modal-content {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+        }
+
+        .modal-header {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-header .btn-close {
+            filter: invert(1);
+        }
+
+        body.light-mode .modal-header .btn-close {
+            filter: invert(0);
+        }
+
+        .modal-title {
+            color: var(--text-primary);
+            font-weight: 600;
+        }
+
+        /* Floating Chat Button */
+        .floating-chat-btn {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+            width: 60px;
+            height: 60px;
+            border-radius: 50%;
+            background-color: var(--accent-color);
+            color: #1e1e24;
+            border: none;
+            cursor: pointer;
+            font-size: 1.5rem;
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.4);
+            transition: all 0.3s ease;
+            z-index: 999;
+        }
+
+        .floating-chat-btn:hover {
+            transform: scale(1.1);
+            box-shadow: 0 6px 16px rgba(0, 212, 255, 0.6);
+        }
+
+        body.light-mode .floating-chat-btn {
+            color: #ffffff;
+        }
+
+        /* Chat Panel */
+        .chat-panel {
+            position: fixed;
+            bottom: 8rem;
+            right: 2rem;
+            width: 350px;
+            height: 500px;
+            background-color: var(--bg-secondary);
+            border-radius: 10px;
+            border: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 5px 40px rgba(0, 0, 0, 0.5);
+            z-index: 998;
+        }
+
+        .chat-header {
+            background-color: var(--bg-tertiary);
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color);
+            border-radius: 10px 10px 0 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .chat-header h6 {
+            color: var(--accent-color);
+            margin: 0;
+            font-weight: 600;
+        }
+
+        .chat-close-btn {
+            background: none;
+            border: none;
+            color: var(--accent-color);
+            cursor: pointer;
+            font-size: 1.25rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .chat-message {
+            margin-bottom: 1rem;
+            padding: 0.75rem;
+            border-radius: 8px;
+            max-width: 90%;
+            word-wrap: break-word;
+        }
+
+        .chat-message.user {
+            background-color: var(--accent-color);
+            color: #1e1e24;
+            align-self: flex-end;
+            font-weight: 500;
+        }
+
+        .chat-message.bot {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+            align-self: flex-start;
+        }
+
+        .chat-footer {
+            padding: 1rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .chat-input-group {
+            display: flex;
+            width: 100%;
+            gap: 0.5rem;
+        }
+
+        .chat-input {
+            flex: 1;
+            background-color: var(--bg-primary);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 6px;
+            padding: 0.5rem;
+            transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+        }
+
+        .chat-send-btn {
+            background-color: var(--accent-color);
+            color: #1e1e24;
+            border: none;
+            border-radius: 6px;
+            padding: 0.5rem 1rem;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .chat-send-btn:hover {
+            background-color: #00b8d4;
+        }
+
+        body.light-mode .chat-send-btn {
+            color: #ffffff;
+        }
+
+        /* Feedback Buttons */
+        .feedback-btn {
+            background: none;
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 0.5rem 0.75rem;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 0.85rem;
+            transition: all 0.3s ease;
+            margin-right: 0.5rem;
+        }
+
+        .feedback-btn:hover {
+            border-color: var(--accent-color);
+            color: var(--accent-color);
+        }
+
+        .feedback-btn.active {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            color: #1e1e24;
+        }
+
+        body.light-mode .feedback-btn.active {
+            color: #ffffff;
+        }
+
+        /* Week Section */
+        .week-section {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .week-header {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .week-checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: var(--accent-color);
+        }
+
+        .week-title {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin: 0;
+        }
+
+        .week-files {
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background-color: var(--bg-tertiary);
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-item:hover {
+            background-color: var(--border-color);
+            color: var(--accent-color);
+        }
+
+        /* Tabs */
+        .nav-tabs {
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .nav-tabs .nav-link {
+            color: var(--text-secondary);
+            border: none;
+            border-bottom: 3px solid transparent;
+            border-radius: 0;
+        }
+
+        .nav-tabs .nav-link:hover {
+            color: var(--accent-color);
+            border-bottom-color: var(--accent-color);
+        }
+
+        .nav-tabs .nav-link.active {
+            background-color: transparent;
+            color: var(--accent-color);
+            border-bottom-color: var(--accent-color);
+        }
+
+        /* Syllabus Card */
+        .syllabus-section {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .syllabus-title {
+            color: var(--accent-color);
+            font-weight: 700;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        .syllabus-content {
+            color: var(--text-secondary);
+            line-height: 1.8;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .chat-panel {
+                width: calc(100% - 2rem);
+                height: 400px;
+                right: 1rem;
+                bottom: 7rem;
+            }
+
+            .floating-chat-btn {
+                width: 50px;
+                height: 50px;
+                font-size: 1.25rem;
+            }
+
+            .page-header {
+                font-size: 1.5rem;
+            }
+
+            .week-header {
+                flex-wrap: wrap;
+            }
+        }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #1e1e24;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #404040;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--accent-color);
+        }
+
+        /* Hidden class */
+        .d-none {
+            display: none !important;
+        }
+
+        /* Mode Toggle Button */
+        .mode-toggle-btn {
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            cursor: pointer;
+            font-size: 1.25rem;
+            transition: all 0.3s ease;
+            padding: 0.5rem;
+        }
+
+        .mode-toggle-btn:hover {
+            color: var(--accent-color);
+        }
+
+        .badge {
+            font-size: 0.75rem;
+            padding: 0.5rem 0.75rem;
+        }
+
+        /* Light Mode Specific Adjustments */
+        body.light-mode .text-muted {
+            color: #666666 !important;
+        }
+
+        body.light-mode .text-light {
+            color: #333333 !important;
+        }
+
+        body.light-mode .navbar-brand {
+            color: var(--accent-color) !important;
+        }
+
+        body.light-mode .btn-outline-light {
+            color: #333333;
+            border-color: #ccc;
+        }
+
+        body.light-mode .btn-outline-light:hover {
+            background-color: #f0f0f0;
+            border-color: #999;
+        }
+
+        body.light-mode .card-course:hover {
+            box-shadow: 0 5px 20px rgba(0, 153, 204, 0.2);
+        }
+
+        body.light-mode .float-end {
+            float: right !important;
+        }
+
+        body.light-mode .text-end {
+            text-align: right !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark sticky-top" id="navbar">
+        <div class="container-fluid">
+            <span class="navbar-brand">
+                <i class="fas fa-graduation-cap"></i> Sevi AI
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <button class="mode-toggle-btn" id="modeToggleBtn" title="Toggle Dark/Light Mode" onclick="toggleDarkMode()">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <div id="userInfo" class="d-none">
+                    <span class="text-light me-3">
+                        <i class="fas fa-user-circle"></i> <span id="userName">User</span>
+                    </span>
+                    <button class="btn btn-outline-light btn-sm" onclick="logout()">Logout</button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- ==================== LOGIN PAGE ==================== -->
+    <div id="loginPage" class="login-container">
+        <div class="login-card">
+            <h2 class="card-title">Sevi AI</h2>
+            <p class="card-subtitle">Platform Pembelajaran Berbasis AI</p>
+            <form onsubmit="handleLogin(event)">
+                <div class="mb-3">
+                    <label for="username" class="form-label">Username</label>
+                    <input type="text" class="form-control" id="username" placeholder="Masukkan username" required>
+                </div>
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" class="form-control" id="password" placeholder="Masukkan password" required>
+                </div>
+                <div class="mb-3">
+                    <label for="role" class="form-label">Pilih Role</label>
+                    <select class="form-select" id="role" required>
+                        <option value="">-- Pilih Role --</option>
+                        <option value="mahasiswa">Mahasiswa</option>
+                        <option value="dosen">Dosen / Admin</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Login</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== MAHASISWA PAGES ==================== -->
+    
+    <!-- Dashboard Mahasiswa -->
+    <div id="mahasiswaDashboard" class="d-none">
+        <div class="main-container">
+            <h1 class="page-header">Dashboard Pembelajaran</h1>
+            <p class="text-muted mb-3">Pilih mata kuliah untuk memulai pembelajaran</p>
+            
+            <div class="row g-3">
+                <div class="col-md-6 col-lg-4">
+                    <div class="card-course" onclick="goToKelasDetail('KKA', 'Konsep Kecerdasan Artificial')">
+                        <div class="card-body">
+                            <h5 class="card-title">KKA</h5>
+                            <p class="card-text">Konsep Kecerdasan Artificial</p>
+                            <small class="text-muted">3 SKS</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="card-course" onclick="goToKelasDetail('Dasprog', 'Dasar Pemrograman')">
+                        <div class="card-body">
+                            <h5 class="card-title">Dasprog</h5>
+                            <p class="card-text">Dasar Pemrograman</p>
+                            <small class="text-muted">4 SKS</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="card-course" onclick="goToKelasDetail('Strukdat', 'Struktur Data')">
+                        <div class="card-body">
+                            <h5 class="card-title">Strukdat</h5>
+                            <p class="card-text">Struktur Data</p>
+                            <small class="text-muted">3 SKS</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="card-course" onclick="goToKelasDetail('SBD', 'Sistem Basis Data')">
+                        <div class="card-body">
+                            <h5 class="card-title">SBD</h5>
+                            <p class="card-text">Sistem Basis Data</p>
+                            <small class="text-muted">3 SKS</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detail Kelas Mahasiswa -->
+    <div id="mahasiswaKelasDetail" class="d-none">
+        <div class="main-container">
+            <button class="btn btn-outline-primary mb-3" onclick="goBackToDashboard('mahasiswa')">
+                <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+            </button>
+            
+            <h1 class="page-header" id="kelasTitle">Nama Mata Kuliah</h1>
+
+            <!-- Syllabus Section -->
+            <div class="syllabus-section">
+                <h5 class="syllabus-title">
+                    <i class="fas fa-file-alt"></i> Silabus dan Deskripsi
+                </h5>
+                <p class="syllabus-content">
+                    <strong>Deskripsi:</strong> Mata kuliah ini dirancang untuk memberikan pemahaman mendalam tentang konsep-konsep fundamental dalam bidang yang dipelajari. Melalui kombinasi teori dan praktik, mahasiswa akan mengembangkan keterampilan yang diperlukan untuk sukses dalam karir profesional mereka.
+                </p>
+                <div style="margin-top: 1rem;">
+                    <a href="#" class="file-item" style="text-decoration: none;">
+                        <i class="fas fa-file-pdf"></i>
+                        <span>Silabus_Mata_Kuliah.pdf</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 16 Weeks Accordion -->
+            <div class="accordion" id="accordionWeeks">
+                <!-- Weeks akan di-generate oleh JavaScript -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== DOSEN PAGES ==================== -->
+    
+    <!-- Dashboard Dosen -->
+    <div id="dosenDashboard" class="d-none">
+        <div class="main-container">
+            <h1 class="page-header">Dashboard Manajemen Pembelajaran</h1>
+            <p class="text-muted mb-3">Kelola mata kuliah yang Anda ampu</p>
+            
+            <div class="row g-3">
+                <div class="col-md-6 col-lg-4">
+                    <div class="card-course" onclick="goToKelasManajemen('KKA', 'Konsep Kecerdasan Artificial')">
+                        <div class="card-body">
+                            <h5 class="card-title">KKA</h5>
+                            <p class="card-text">Konsep Kecerdasan Artificial</p>
+                            <small class="text-muted">3 SKS • 45 Mahasiswa</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="card-course" onclick="goToKelasManajemen('Dasprog', 'Dasar Pemrograman')">
+                        <div class="card-body">
+                            <h5 class="card-title">Dasprog</h5>
+                            <p class="card-text">Dasar Pemrograman</p>
+                            <small class="text-muted">4 SKS • 52 Mahasiswa</small>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6 col-lg-4">
+                    <div class="card-course" onclick="goToKelasManajemen('Strukdat', 'Struktur Data')">
+                        <div class="card-body">
+                            <h5 class="card-title">Strukdat</h5>
+                            <p class="card-text">Struktur Data</p>
+                            <small class="text-muted">3 SKS • 38 Mahasiswa</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Manajemen Kelas Dosen -->
+    <div id="dosenKelasManajemen" class="d-none">
+        <div class="main-container">
+            <div class="row mb-3">
+                <div class="col-md-8">
+                    <button class="btn btn-outline-primary" onclick="goBackToDashboard('dosen')">
+                        <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+                    </button>
+                </div>
+                <div class="col-md-4 text-end">
+                    <button class="btn btn-primary" onclick="switchTab('materiTab')">
+                        <i class="fas fa-book"></i> Materi
+                    </button>
+                    <button class="btn btn-outline-primary ms-2" onclick="switchTab('validasiTab')">
+                        <i class="fas fa-check-circle"></i> Validasi
+                    </button>
+                </div>
+            </div>
+
+            <h1 class="page-header" id="kelasManajemenTitle">Nama Mata Kuliah</h1>
+
+            <!-- Tab Navigation -->
+            <ul class="nav nav-tabs mb-3" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link active" id="materiTab" type="button" role="tab" onclick="switchTab('materiTab')">
+                        <i class="fas fa-book"></i> Manajemen Materi
+                    </button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link" id="validasiTab" type="button" role="tab" onclick="switchTab('validasiTab')">
+                        <i class="fas fa-check-circle"></i> Validasi Jawaban
+                    </button>
+                </li>
+            </ul>
+
+            <!-- Materi Tab -->
+            <div id="materiTabContent">
+                <div class="syllabus-section">
+                    <h5 class="syllabus-title">
+                        <i class="fas fa-file-alt"></i> Silabus dan Deskripsi
+                    </h5>
+                    <p class="syllabus-content">
+                        Mata kuliah ini dirancang untuk memberikan pemahaman mendalam tentang konsep-konsep fundamental dalam bidang yang dipelajari.
+                    </p>
+                </div>
+
+                <!-- 16 Weeks for Dosen -->
+                <div class="accordion" id="accordionWeeksDosen">
+                    <!-- Weeks akan di-generate oleh JavaScript -->
+                </div>
+            </div>
+
+            <!-- Validasi Tab -->
+            <div id="validasiTabContent" class="d-none">
+                <div class="row">
+                    <div class="col-md-8">
+                        <h5 class="mb-3">Histori Jawaban Chatbot</h5>
+                        <div class="list-group">
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">Pertanyaan: Apa itu variabel?</h6>
+                                    <small class="text-muted">15 Mei 2024</small>
+                                </div>
+                                <p class="mb-2 text-muted">Jawaban Chatbot: Variabel adalah sebuah wadah atau tempat penyimpanan data dalam pemrograman...</p>
+                                <button class="btn btn-sm btn-primary" onclick="showValidationDetail()">Lihat & Verifikasi</button>
+                            </div>
+                            <div class="list-group-item">
+                                <div class="d-flex w-100 justify-content-between">
+                                    <h6 class="mb-1">Pertanyaan: Jelaskan array</h6>
+                                    <small class="text-muted">14 Mei 2024</small>
+                                </div>
+                                <p class="mb-2 text-muted">Jawaban Chatbot: Array adalah struktur data yang menyimpan kumpulan elemen...</p>
+                                <button class="btn btn-sm btn-primary" onclick="showValidationDetail()">Lihat & Verifikasi</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="week-section">
+                            <h6 class="mb-3">Status Validasi</h6>
+                            <div class="mb-2">
+                                <span class="badge bg-warning">Pending: 5</span>
+                            </div>
+                            <div class="mb-2">
+                                <span class="badge bg-success">Terverifikasi: 12</span>
+                            </div>
+                            <div class="mb-2">
+                                <span class="badge bg-danger">Perlu Koreksi: 3</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODALS ==================== -->
+    
+    <!-- Modal Tambah Materi -->
+    <div class="modal fade" id="modalTambahMateri" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Tambah Materi - <span id="weekNameModal">Pekan 1</span></h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="formTambahMateri">
+                        <div class="mb-3">
+                            <label for="judulMateri" class="form-label">Judul Materi</label>
+                            <input type="text" class="form-control" id="judulMateri" placeholder="Masukkan judul materi" required>
+                        </div>
+                        <div class="mb-3">
+                            <label for="tipeFile" class="form-label">Tipe File</label>
+                            <select class="form-select" id="tipeFile" required>
+                                <option value="">-- Pilih Tipe File --</option>
+                                <option value="pdf">PDF</option>
+                                <option value="ppt">PowerPoint (PPT)</option>
+                                <option value="link">Link Video</option>
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label for="fileLink" class="form-label">URL / Path File</label>
+                            <input type="text" class="form-control" id="fileLink" placeholder="Masukkan URL atau path file" required>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-outline-primary" data-bs-dismiss="modal">Batal</button>
+                    <button type="button" class="btn btn-primary" onclick="saveMateri()">Simpan Materi</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // ==================== Dark/Light Mode ====================
+        function initializeTheme() {
+            const savedTheme = localStorage.getItem('theme') || 'dark';
+            const btn = document.getElementById('modeToggleBtn');
+            
+            if (savedTheme === 'light') {
+                document.body.classList.add('light-mode');
+                btn.innerHTML = '<i class="fas fa-sun"></i>';
+            } else {
+                document.body.classList.remove('light-mode');
+                btn.innerHTML = '<i class="fas fa-moon"></i>';
+            }
+        }
+
+        function toggleDarkMode() {
+            const body = document.body;
+            const btn = document.getElementById('modeToggleBtn');
+            
+            if (body.classList.contains('light-mode')) {
+                body.classList.remove('light-mode');
+                btn.innerHTML = '<i class="fas fa-moon"></i>';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                body.classList.add('light-mode');
+                btn.innerHTML = '<i class="fas fa-sun"></i>';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        // ==================== Global Variables ====================
+        let currentUser = null;
+        let currentRole = null;
+        let currentKelas = null;
+        let currentWeekModal = null;
+        let chatMessages = [];
+        let selectedWeeks = new Set();
+
+        // ==================== Login Logic ====================
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const role = document.getElementById('role').value;
+            
+            if (!username || !role) {
+                alert('Harap isi semua field!');
+                return;
+            }
+
+            currentUser = username;
+            currentRole = role;
+            
+            // Hide login page
+            document.getElementById('loginPage').classList.add('d-none');
+            document.getElementById('userInfo').classList.remove('d-none');
+            document.getElementById('userName').textContent = username;
+            
+            // Show appropriate dashboard
+            if (role === 'mahasiswa') {
+                document.getElementById('mahasiswaDashboard').classList.remove('d-none');
+            } else {
+                document.getElementById('dosenDashboard').classList.remove('d-none');
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            currentRole = null;
+            currentKelas = null;
+            selectedWeeks.clear();
+            
+            // Hide all pages
+            document.querySelectorAll('.d-none').forEach(el => {
+                if (el.id !== 'userInfo') {
+                    el.classList.add('d-none');
+                }
+            });
+            
+            // Show login
+            document.getElementById('loginPage').classList.remove('d-none');
+            document.getElementById('userInfo').classList.add('d-none');
+            
+            // Clear form
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+            document.getElementById('role').value = '';
+        }
+
+        // ==================== Navigation ====================
+        function goToKelasDetail(kode, nama) {
+            currentKelas = { kode, nama };
+            
+            // Hide dashboard, show kelas detail
+            document.getElementById('mahasiswaDashboard').classList.add('d-none');
+            document.getElementById('mahasiswaKelasDetail').classList.remove('d-none');
+            
+            document.getElementById('kelasTitle').textContent = `${kode} - ${nama}`;
+            
+            // Generate weeks
+            generateWeeksMahasiswa();
+            
+            // Show floating chat
+            document.querySelector('.floating-chat-btn').style.display = 'block';
+        }
+
+        function goToKelasManajemen(kode, nama) {
+            currentKelas = { kode, nama };
+            
+            // Hide dashboard, show manajemen
+            document.getElementById('dosenDashboard').classList.add('d-none');
+            document.getElementById('dosenKelasManajemen').classList.remove('d-none');
+            
+            document.getElementById('kelasManajemenTitle').textContent = `${kode} - ${nama}`;
+            document.getElementById('materiTab').click();
+            
+            // Generate weeks for dosen
+            generateWeeksDosen();
+        }
+
+        function goBackToDashboard(role) {
+            if (role === 'mahasiswa') {
+                document.getElementById('mahasiswaKelasDetail').classList.add('d-none');
+                document.getElementById('mahasiswaDashboard').classList.remove('d-none');
+                selectedWeeks.clear();
+            } else {
+                document.getElementById('dosenKelasManajemen').classList.add('d-none');
+                document.getElementById('dosenDashboard').classList.remove('d-none');
+            }
+            
+            // Hide chat panel
+            document.querySelector('.floating-chat-btn').style.display = 'none';
+            closeChatPanel();
+        }
+
+        function switchTab(tabName) {
+            if (tabName === 'materiTab') {
+                document.getElementById('materiTabContent').classList.remove('d-none');
+                document.getElementById('validasiTabContent').classList.add('d-none');
+                document.getElementById('materiTab').classList.add('active');
+                document.getElementById('validasiTab').classList.remove('active');
+            } else {
+                document.getElementById('materiTabContent').classList.add('d-none');
+                document.getElementById('validasiTabContent').classList.remove('d-none');
+                document.getElementById('materiTab').classList.remove('active');
+                document.getElementById('validasiTab').classList.add('active');
+            }
+        }
+
+        // ==================== Week Generation ====================
+        function generateWeeksMahasiswa() {
+            const accordion = document.getElementById('accordionWeeks');
+            accordion.innerHTML = '';
+            
+            for (let week = 1; week <= 16; week++) {
+                const weekId = `week-${week}`;
+                const weekItem = document.createElement('div');
+                weekItem.className = 'accordion-item';
+                
+                const files = ['Materi_Minggu_' + week + '.pdf', 'Video_Pembelajaran_' + week + '.mp4'];
+                
+                weekItem.innerHTML = `
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#${weekId}">
+                            <input type="checkbox" class="week-checkbox" id="checkbox-${week}" onchange="updateChatContent()" onclick="event.stopPropagation()">
+                            <span class="week-title ms-3">Minggu ${week}: Topik Pembelajaran ${week}</span>
+                        </button>
+                    </h2>
+                    <div id="${weekId}" class="accordion-collapse collapse">
+                        <div class="accordion-body">
+                            <div class="week-files">
+                                <p class="text-muted mb-2"><strong>Materi Pembelajaran:</strong></p>
+                                ${files.map(file => `
+                                    <a href="#" class="file-item" style="text-decoration: none;">
+                                        <i class="fas fa-file"></i>
+                                        <span>${file}</span>
+                                    </a>
+                                `).join('')}
+                            </div>
+                            <div style="margin-top: 1.5rem;">
+                                <button class="btn btn-primary btn-sm" onclick="summarizeWeek(${week})">
+                                    <i class="fas fa-sparkles"></i> Rangkum Pekan Ini
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                accordion.appendChild(weekItem);
+            }
+        }
+
+        function generateWeeksDosen() {
+            const accordion = document.getElementById('accordionWeeksDosen');
+            accordion.innerHTML = '';
+            
+            for (let week = 1; week <= 16; week++) {
+                const weekId = `week-dosen-${week}`;
+                const weekItem = document.createElement('div');
+                weekItem.className = 'accordion-item';
+                
+                const files = ['Materi_Minggu_' + week + '.pdf', 'Video_Pembelajaran_' + week + '.mp4'];
+                
+                weekItem.innerHTML = `
+                    <h2 class="accordion-header">
+                        <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#${weekId}">
+                            <span class="week-title">Minggu ${week}: Topik Pembelajaran ${week}</span>
+                        </button>
+                    </h2>
+                    <div id="${weekId}" class="accordion-collapse collapse">
+                        <div class="accordion-body">
+                            <div class="week-files">
+                                <p class="text-muted mb-2"><strong>Materi Saat Ini:</strong></p>
+                                ${files.map(file => `
+                                    <a href="#" class="file-item" style="text-decoration: none;">
+                                        <i class="fas fa-file"></i>
+                                        <span>${file}</span>
+                                    </a>
+                                `).join('')}
+                            </div>
+                            <div style="margin-top: 1.5rem;">
+                                <button class="btn btn-primary btn-sm" onclick="openTambahMateriModal(${week})">
+                                    <i class="fas fa-plus"></i> Tambah Materi
+                                </button>
+                                <button class="btn btn-outline-primary btn-sm ms-2" onclick="deleteMateri(${week})">
+                                    <i class="fas fa-trash"></i> Hapus Materi
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                
+                accordion.appendChild(weekItem);
+            }
+        }
+
+        // ==================== Chat Functions ====================
+        function openChatPanel() {
+            const chatPanel = document.querySelector('.chat-panel');
+            if (chatPanel) {
+                chatPanel.style.display = 'flex';
+            }
+        }
+
+        function closeChatPanel() {
+            const chatPanel = document.querySelector('.chat-panel');
+            if (chatPanel) {
+                chatPanel.style.display = 'none';
+            }
+        }
+
+        function toggleChatPanel() {
+            const chatPanel = document.querySelector('.chat-panel');
+            if (chatPanel.style.display === 'none' || chatPanel.style.display === '') {
+                openChatPanel();
+            } else {
+                closeChatPanel();
+            }
+        }
+
+        function updateChatContent() {
+            selectedWeeks.clear();
+            document.querySelectorAll('.week-checkbox').forEach((checkbox, index) => {
+                if (checkbox.checked) {
+                    selectedWeeks.add(index + 1);
+                }
+            });
+        }
+
+        function sendChatMessage() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (!message) return;
+            
+            // Add user message
+            addChatMessage(message, 'user');
+            input.value = '';
+            
+            // Simulate bot response
+            setTimeout(() => {
+                let botResponse = 'Anda menanyakan tentang: ' + message;
+                if (selectedWeeks.size > 0) {
+                    botResponse += '\n\nBerdasarkan minggu yang Anda pilih (' + Array.from(selectedWeeks).join(', ') + '), ';
+                    botResponse += 'jawaban saya relevan dengan materi tersebut. ';
+                }
+                botResponse += 'Untuk informasi lebih lanjut, silakan konsultasikan dengan dosen Anda.';
+                addChatMessage(botResponse, 'bot');
+            }, 500);
+        }
+
+        function addChatMessage(text, sender) {
+            const messagesContainer = document.querySelector('.chat-messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `chat-message ${sender}`;
+            messageDiv.textContent = text;
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+        }
+
+        function updateChatContent() {
+            selectedWeeks.clear();
+            document.querySelectorAll('.week-checkbox').forEach((checkbox, index) => {
+                if (checkbox.checked) {
+                    selectedWeeks.add(index + 1);
+                }
+            });
+        }
+
+        function summarizeWeek(week) {
+            openChatPanel();
+            setTimeout(() => {
+                addChatMessage(`Tuliskan ringkasan materi untuk Minggu ${week}`, 'user');
+                setTimeout(() => {
+                    addChatMessage(`Ringkasan Minggu ${week}:\n\nTopik utama mencakup konsep-konsep fundamental, aplikasi praktis, dan studi kasus relevan. Materi telah dirancang untuk memberikan pemahaman komprehensif kepada mahasiswa.`, 'bot');
+                }, 500);
+            }, 300);
+        }
+
+        function addFeedback(type) {
+            const buttons = document.querySelectorAll('.feedback-btn');
+            buttons.forEach(btn => btn.classList.remove('active'));
+            
+            if (type === 'good') {
+                document.getElementById('feedbackGood').classList.add('active');
+            } else if (type === 'bad') {
+                document.getElementById('feedbackBad').classList.add('active');
+            }
+        }
+
+        // ==================== Modal Functions ====================
+        function openTambahMateriModal(week) {
+            document.getElementById('weekNameModal').textContent = `Minggu ${week}`;
+            currentWeekModal = week;
+            const modal = new bootstrap.Modal(document.getElementById('modalTambahMateri'));
+            modal.show();
+        }
+
+        function saveMateri() {
+            const judul = document.getElementById('judulMateri').value;
+            const tipe = document.getElementById('tipeFile').value;
+            const link = document.getElementById('fileLink').value;
+            
+            if (!judul || !tipe || !link) {
+                alert('Harap isi semua field!');
+                return;
+            }
+            
+            alert(`Materi "${judul}" berhasil ditambahkan ke Minggu ${currentWeekModal}!`);
+            
+            // Clear form
+            document.getElementById('formTambahMateri').reset();
+            
+            // Close modal
+            const modal = bootstrap.Modal.getInstance(document.getElementById('modalTambahMateri'));
+            modal.hide();
+        }
+
+        function deleteMateri(week) {
+            if (confirm(`Yakin ingin menghapus semua materi Minggu ${week}?`)) {
+                alert(`Materi Minggu ${week} berhasil dihapus!`);
+            }
+        }
+
+        function showValidationDetail() {
+            alert('Fitur detail validasi akan ditampilkan di sini. Anda dapat melihat jawaban chatbot lengkap dan memberikan feedback atau koreksi.');
+        }
+
+        // ==================== Initialize ====================
+        document.addEventListener('DOMContentLoaded', function() {
+            // Initialize theme
+            initializeTheme();
+            
+            // Hide chat panel initially
+            const chatPanel = document.querySelector('.chat-panel');
+            if (chatPanel) {
+                chatPanel.style.display = 'none';
+            }
+            
+            // Add event listener for floating chat button
+            const floatingBtn = document.querySelector('.floating-chat-btn');
+            if (floatingBtn) {
+                floatingBtn.addEventListener('click', toggleChatPanel);
+                floatingBtn.style.display = 'none'; // Hidden until kelas detail
+            }
+        });
+    </script>
+
+    <!-- ==================== FLOATING CHAT BUTTON & PANEL ==================== -->
+    <button class="floating-chat-btn" title="Buka Sevi AI Chat">
+        <i class="fas fa-comments"></i>
+    </button>
+
+    <div class="chat-panel d-none">
+        <div class="chat-header">
+            <h6>Sevi AI - Assistant</h6>
+            <button class="chat-close-btn" onclick="closeChatPanel()">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="chat-messages" id="chatMessages">
+            <div class="chat-message bot">
+                Halo! Saya Sevi AI, assistant pembelajaran Anda. Tanyakan apapun tentang materi yang sedang Anda pelajari. Pastikan Anda telah memilih minggu pembelajaran untuk mendapatkan jawaban yang lebih akurat.
+            </div>
+        </div>
+        <div class="chat-footer">
+            <div class="chat-input-group">
+                <input type="text" class="chat-input" id="chatInput" placeholder="Tanya Sevi AI..." onkeypress="if(event.key === 'Enter') sendChatMessage()">
+                <button class="chat-send-btn" onclick="sendChatMessage()">
+                    <i class="fas fa-paper-plane"></i>
+                </button>
+            </div>
+        </div>
+        <div style="padding: 0.5rem 1rem; border-top: 1px solid #404040; font-size: 0.85rem;">
+            <div class="mb-2">
+                <button class="feedback-btn" id="feedbackGood" onclick="addFeedback('good')">
+                    <i class="fas fa-thumbs-up"></i>
+                </button>
+                <button class="feedback-btn" id="feedbackBad" onclick="addFeedback('bad')">
+                    <i class="fas fa-thumbs-down"></i>
+                </button>
+            </div>
+            <button class="btn btn-sm btn-outline-primary w-100">
+                <i class="fas fa-lightbulb"></i> Rekomendasi Pertanyaan
+            </button>
+        </div>
+    </div>
+</body>
+</html>
