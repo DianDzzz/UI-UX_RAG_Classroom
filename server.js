@@ -38,6 +38,144 @@ const pool = mysql.createPool({
   queueLimit: 0
 });
 
+// ==================== Auto-Migration Database ====================
+async function initializeDatabase() {
+  const connection = await pool.getConnection();
+  
+  try {
+    console.log('🔄 Checking and creating database tables...');
+
+    // Create users table
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS users (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        username VARCHAR(50) UNIQUE NOT NULL,
+        email VARCHAR(100),
+        password_hash VARCHAR(255) NOT NULL,
+        role ENUM('mahasiswa', 'dosen') NOT NULL DEFAULT 'mahasiswa',
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    console.log('✅ Table users ready');
+
+    // Create courses table
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS courses (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        code VARCHAR(20) UNIQUE NOT NULL,
+        name VARCHAR(100) NOT NULL,
+        description TEXT,
+        sks INT DEFAULT 3,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    console.log('✅ Table courses ready');
+
+    // Create materials table
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS materials (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        course_id INT NOT NULL,
+        minggu_ke INT NOT NULL CHECK (minggu_ke >= 1 AND minggu_ke <= 16),
+        judul VARCHAR(200) NOT NULL,
+        jenis_file ENUM('pdf', 'ppt', 'link') NOT NULL,
+        link_atau_file TEXT NOT NULL,
+        created_by INT NOT NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+        FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE,
+        INDEX idx_course_week (course_id, minggu_ke),
+        INDEX idx_course (course_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    console.log('✅ Table materials ready');
+
+    // Create progress table
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS progress (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        user_id INT NOT NULL,
+        course_id INT NOT NULL,
+        minggu_ke INT NOT NULL CHECK (minggu_ke >= 1 AND minggu_ke <= 16),
+        is_completed BOOLEAN DEFAULT FALSE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+        UNIQUE KEY unique_progress (user_id, course_id, minggu_ke),
+        INDEX idx_user (user_id),
+        INDEX idx_course (course_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    console.log('✅ Table progress ready');
+
+    // Create chat_history table
+    await connection.query(`
+      CREATE TABLE IF NOT EXISTS chat_history (
+        id INT PRIMARY KEY AUTO_INCREMENT,
+        user_id INT NOT NULL,
+        course_id INT NOT NULL,
+        pertanyaan TEXT NOT NULL,
+        jawaban TEXT,
+        is_verified BOOLEAN DEFAULT FALSE,
+        verified_by INT,
+        feedback TEXT,
+        minggu_ke INT,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
+        FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL,
+        INDEX idx_user (user_id),
+        INDEX idx_course (course_id)
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
+    `);
+    console.log('✅ Table chat_history ready');
+
+    // Seed initial courses if empty
+    const [courses] = await connection.query('SELECT COUNT(*) as count FROM courses');
+    if (courses[0].count === 0) {
+      console.log('📚 Seeding initial courses...');
+      await connection.query(`
+        INSERT INTO courses (code, name, description, sks) VALUES
+        ('KKA', 'Konsep Kecerdasan Artificial', 'Pengenalan konsep dasar AI dan machine learning', 3),
+        ('Dasprog', 'Dasar Pemrograman', 'Fondasi pemrograman menggunakan berbagai bahasa', 4),
+        ('Strukdat', 'Struktur Data', 'Pembelajaran struktur data dan algoritma', 3),
+        ('SBD', 'Sistem Basis Data', 'Perancangan dan implementasi database', 3)
+      `);
+      console.log('✅ Initial courses seeded');
+    }
+
+    // Seed initial users if empty
+    const [users] = await connection.query('SELECT COUNT(*) as count FROM users');
+    if (users[0].count === 0) {
+      console.log('👥 Seeding initial users...');
+      const hashedMahasiswa = await bcrypt.hash('password123', 10);
+      const hashedDosen = await bcrypt.hash('password123', 10);
+      
+      await connection.query(`
+        INSERT INTO users (username, email, password_hash, role) VALUES
+        (?, ?, ?, 'mahasiswa'),
+        (?, ?, ?, 'dosen')
+      `, [
+        'mahasiswa_001', 'mahasiswa@sevi.ai', hashedMahasiswa,
+        'dosen_001', 'dosen@sevi.ai', hashedDosen
+      ]);
+      console.log('✅ Initial users seeded');
+    }
+
+    console.log('✅ Database initialization complete!\n');
+    connection.release();
+  } catch (error) {
+    console.error('❌ Database initialization error:', error);
+    connection.release();
+    throw error;
+  }
+}
+
 // ==================== Helper Functions ====================
 
 // Check if user is authenticated
@@ -582,7 +720,20 @@ app.use((err, req, res, next) => {
 
 // ==================== Server Start ====================
 
-app.listen(PORT, () => {
-  console.log(`🚀 Sevi AI Server berjalan di http://localhost:${PORT}`);
-  console.log(`📊 Database: ${process.env.DB_NAME || 'sevi_ai_db'}`);
-});
+async function startServer() {
+  try {
+    await initializeDatabase();
+    
+    app.listen(PORT, () => {
+      console.log(`🚀 Sevi AI Server berjalan di http://localhost:${PORT}`);
+      console.log(`📊 Database: ${process.env.DB_NAME || 'sevi_ai_db'}`);
+      console.log(`🌐 Host: ${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 3306}`);
+      console.log(`\n✨ Server siap menerima request!\n`);
+    });
+  } catch (error) {
+    console.error('❌ Gagal memulai server:', error);
+    process.exit(1);
+  }
+}
+
+startServer();

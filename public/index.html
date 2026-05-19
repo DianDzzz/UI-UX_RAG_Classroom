@@ -102,13 +102,21 @@
             border-color: var(--accent-color);
             color: #1e1e24;
             border-radius: 8px;
-            font-weight: 600;
+            font-weight: 700;
             transition: all 0.3s ease;
+            padding: 0.75rem 1.5rem;
+            font-size: 1rem;
         }
 
         .btn-primary:hover {
             background-color: #00b8d4;
             border-color: #00b8d4;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-primary:active {
+            transform: translateY(0);
         }
 
         body.light-mode .btn-primary {
@@ -133,18 +141,21 @@
         }
 
         .form-control, .form-select {
-            background-color: var(--bg-secondary);
-            border: 1px solid var(--border-color);
+            background-color: var(--bg-tertiary);
+            border: 2px solid var(--border-color);
             color: var(--text-primary);
             border-radius: 8px;
-            transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+            transition: all 0.3s ease;
+            padding: 0.75rem 1rem;
+            font-size: 0.95rem;
         }
 
         .form-control:focus, .form-select:focus {
-            background-color: var(--bg-secondary);
+            background-color: var(--bg-tertiary);
             border-color: var(--accent-color);
             color: var(--text-primary);
-            box-shadow: 0 0 0 0.2rem rgba(0, 212, 255, 0.25);
+            box-shadow: 0 0 0 0.3rem rgba(0, 212, 255, 0.15);
+            transform: translateY(-1px);
         }
 
         .form-control::placeholder {
@@ -153,7 +164,9 @@
 
         .form-label {
             color: var(--text-primary);
-            font-weight: 500;
+            font-weight: 600;
+            font-size: 0.9rem;
+            margin-bottom: 0.5rem;
         }
 
         .login-container {
@@ -166,24 +179,33 @@
         .login-card {
             background-color: var(--bg-secondary);
             border-radius: 12px;
-            padding: 2rem;
+            padding: 2.5rem;
             width: 100%;
-            max-width: 400px;
-            border: 1px solid var(--border-color);
+            max-width: 450px;
+            border: 2px solid var(--border-color);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .login-card:hover {
+            border-color: var(--accent-color);
+            box-shadow: 0 12px 40px rgba(0, 212, 255, 0.2);
         }
 
         .login-card .card-title {
             text-align: center;
             color: var(--accent-color);
             font-weight: 700;
-            font-size: 2rem;
-            margin-bottom: 1rem;
+            font-size: 2.5rem;
+            margin-bottom: 0.5rem;
+            letter-spacing: 1px;
         }
 
         .login-card .card-subtitle {
             text-align: center;
             color: var(--text-secondary);
-            margin-bottom: 2rem;
+            margin-bottom: 2.5rem;
+            font-size: 0.95rem;
         }
 
         .accordion {
@@ -480,24 +502,45 @@
 
         .nav-tabs {
             border-bottom: 2px solid var(--border-color);
+            display: flex;
+            gap: 0.5rem;
+            background-color: var(--bg-tertiary);
+            padding: 0.5rem;
+            border-radius: 8px 8px 0 0;
+            margin-bottom: 1.5rem !important;
         }
 
         .nav-tabs .nav-link {
             color: var(--text-secondary);
-            border: none;
-            border-bottom: 3px solid transparent;
-            border-radius: 0;
+            border: 2px solid transparent;
+            border-radius: 6px 6px 0 0;
+            padding: 0.75rem 1.5rem;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: all 0.3s ease;
+            background-color: var(--bg-secondary);
+            cursor: pointer;
+            flex: 1;
+            text-align: center;
         }
 
         .nav-tabs .nav-link:hover {
             color: var(--accent-color);
-            border-bottom-color: var(--accent-color);
+            background-color: var(--bg-tertiary);
+            border-color: var(--accent-color);
+            transform: translateY(-2px);
         }
 
         .nav-tabs .nav-link.active {
-            background-color: transparent;
-            color: var(--accent-color);
-            border-bottom-color: var(--accent-color);
+            background-color: var(--accent-color);
+            color: #1e1e24;
+            border-color: var(--accent-color);
+            font-weight: 700;
+            box-shadow: 0 4px 12px rgba(0, 212, 255, 0.3);
+        }
+
+        .nav-tabs .nav-link.active:hover {
+            color: #1e1e24;
         }
 
         .syllabus-section {
@@ -594,6 +637,26 @@
 
         .tab-pane {
             transition: opacity 0.3s ease;
+            animation: fadeIn 0.4s ease;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(5px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .tab-content {
+            background-color: transparent;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
         }
     </style>
 </head>
@@ -624,16 +687,24 @@
             <h2 class="card-title">Sevi AI</h2>
             <p class="card-subtitle">Platform Pembelajaran Berbasis AI</p>
             
+            <!-- Info Banner for New Users -->
+            <div class="alert alert-info mb-3" style="border-radius: 8px; background-color: rgba(0, 212, 255, 0.1); border: 1px solid rgba(0, 212, 255, 0.3); padding: 0.75rem;">
+                <small style="color: var(--text-primary);">
+                    <i class="fas fa-info-circle" style="color: var(--accent-color); margin-right: 0.5rem;"></i>
+                    <strong>Pengguna baru?</strong> Daftar terlebih dahulu di tab <strong>Sign Up</strong> dibawah ini.
+                </small>
+            </div>
+            
             <!-- Tab Navigation -->
             <ul class="nav nav-tabs mb-3" role="tablist">
                 <li class="nav-item" role="presentation">
                     <button class="nav-link active" id="loginTab" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#loginForm">
-                        Login
+                        <i class="fas fa-sign-in-alt me-2"></i>Login
                     </button>
                 </li>
                 <li class="nav-item" role="presentation">
                     <button class="nav-link" id="signupTab" type="button" role="tab" data-bs-toggle="tab" data-bs-target="#signupForm">
-                        Sign Up
+                        <i class="fas fa-user-plus me-2"></i>Sign Up
                     </button>
                 </li>
             </ul>
@@ -988,6 +1059,9 @@
                     body: JSON.stringify({ username, password, role })
                 });
 
+                // Clear old state completely before setting new user
+                clearAppState();
+
                 currentUser = response.user;
                 currentRole = response.user.role;
 
@@ -1057,16 +1131,9 @@
         async function handleLogout() {
             try {
                 await apiCall('/api/auth/logout', { method: 'POST' });
-                currentUser = null;
-                currentRole = null;
-                currentKelas = null;
-                selectedWeeks.clear();
-
+                clearAppState();
+                
                 // Reset UI
-                document.querySelectorAll('[id$="Dashboard"], [id$="Detail"], [id$="Manajemen"]').forEach(el => {
-                    el.classList.add('d-none');
-                });
-
                 document.getElementById('loginPage').classList.remove('d-none');
                 document.getElementById('userInfo').classList.add('d-none');
                 
@@ -1079,17 +1146,68 @@
             }
         }
 
+        // Clear all application state (for logout & login with different user)
+        function clearAppState() {
+            // Clear user session
+            currentUser = null;
+            currentRole = null;
+            currentKelas = null;
+            selectedWeeks.clear();
+            
+            // Clear localStorage (except theme)
+            const savedTheme = localStorage.getItem('theme');
+            localStorage.clear();
+            if (savedTheme) {
+                localStorage.setItem('theme', savedTheme);
+            }
+            
+            // Clear sessionStorage
+            sessionStorage.clear();
+            
+            // Hide all dashboard sections
+            const dashboardSections = [
+                'mahasiswaDashboard',
+                'mahasiswaKelasDetail',
+                'mahasiswaKelasChat',
+                'dosenDashboard',
+                'dosenKelasManajemen',
+                'dosenValidasi'
+            ];
+            
+            dashboardSections.forEach(id => {
+                const el = document.getElementById(id);
+                if (el) {
+                    el.classList.add('d-none');
+                }
+            });
+            
+            console.log('✅ App state cleared completely');
+        }
+
         function showDashboard() {
+            // Hide all dashboards first
+            document.getElementById('mahasiswaDashboard').classList.add('d-none');
+            document.getElementById('dosenDashboard').classList.add('d-none');
+            document.getElementById('mahasiswaKelasDetail').classList.add('d-none');
+            document.getElementById('mahasiswaKelasChat').classList.add('d-none');
+            document.getElementById('dosenKelasManajemen').classList.add('d-none');
+            document.getElementById('dosenValidasi').classList.add('d-none');
+            
+            // Show login page elements
             document.getElementById('loginPage').classList.add('d-none');
             document.getElementById('userInfo').classList.remove('d-none');
             document.getElementById('userName').textContent = currentUser.username;
 
             if (currentRole === 'mahasiswa') {
+                console.log(`✅ Loading Mahasiswa Dashboard for: ${currentUser.username}`);
                 document.getElementById('mahasiswaDashboard').classList.remove('d-none');
                 loadMahasiswaDashboard();
-            } else {
+            } else if (currentRole === 'dosen') {
+                console.log(`✅ Loading Dosen Dashboard for: ${currentUser.username}`);
                 document.getElementById('dosenDashboard').classList.remove('d-none');
                 loadDosenDashboard();
+            } else {
+                console.error('❌ Unknown role:', currentRole);
             }
         }
 
