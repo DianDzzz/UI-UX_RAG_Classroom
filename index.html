@@ -310,6 +310,48 @@
             z-index: 998;
         }
 
+        .chat-model-bar {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-tertiary);
+        }
+
+        .model-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            white-space: nowrap;
+        }
+
+        .model-select {
+            flex: 1;
+            font-size: 0.85rem;
+            padding: 0.25rem 0.5rem;
+            height: 32px;
+        }
+
+        .model-status {
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-secondary);
+        }
+
+        .chat-request-status {
+            padding: 0.35rem 1rem;
+            font-size: 0.8rem;
+            color: var(--text-secondary);
+            border-bottom: 1px solid var(--border-color);
+            background-color: var(--bg-secondary);
+        }
+
+        .chat-request-status.error {
+            color: #ff7676;
+        }
+
         .chat-header {
             background-color: var(--bg-tertiary);
             padding: 1rem;
@@ -340,6 +382,34 @@
             padding: 1rem;
             display: flex;
             flex-direction: column;
+        }
+
+        .chat-loading {
+            display: none;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.5rem 1rem;
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .chat-loading.show {
+            display: flex;
+        }
+
+        .chat-loading-spinner {
+            width: 16px;
+            height: 16px;
+            border: 2px solid var(--border-color);
+            border-top-color: var(--accent-color);
+            border-radius: 50%;
+            animation: chat-spin 0.8s linear infinite;
+        }
+
+        @keyframes chat-spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
         }
 
         .chat-message {
@@ -977,6 +1047,10 @@
         let currentWeekModal = null;
         let chatMessages = [];
         let selectedWeeks = new Set();
+        let currentModel = null;
+        let availableModels = [];
+        let chatHistory = [];
+        const API_BASE = 'http://127.0.0.1:8000';
 
         // ==================== Login Logic ====================
         function handleLogin(event) {
@@ -1180,20 +1254,22 @@
         function openChatPanel() {
             const chatPanel = document.querySelector('.chat-panel');
             if (chatPanel) {
-                chatPanel.style.display = 'flex';
+                chatPanel.classList.remove('d-none');
             }
         }
 
         function closeChatPanel() {
             const chatPanel = document.querySelector('.chat-panel');
             if (chatPanel) {
-                chatPanel.style.display = 'none';
+                chatPanel.classList.add('d-none');
             }
         }
 
         function toggleChatPanel() {
             const chatPanel = document.querySelector('.chat-panel');
-            if (chatPanel.style.display === 'none' || chatPanel.style.display === '') {
+            if (!chatPanel) return;
+
+            if (chatPanel.classList.contains('d-none')) {
                 openChatPanel();
             } else {
                 closeChatPanel();
@@ -1209,26 +1285,238 @@
             });
         }
 
+        function loadModelList() {
+            const select = document.getElementById('modelSelect');
+            const status = document.getElementById('modelStatus');
+
+            if (!select || !status) return;
+
+            const applyModelList = (models, fromServer) => {
+                availableModels = Array.isArray(models) ? models : [];
+                select.innerHTML = '';
+
+                if (availableModels.length === 0) {
+                    const emptyOption = document.createElement('option');
+                    emptyOption.value = '';
+                    emptyOption.textContent = 'Tidak ada model tersedia';
+                    select.appendChild(emptyOption);
+                    status.textContent = 'Tidak ada model tersedia.';
+                    return;
+                }
+
+                const placeholder = document.createElement('option');
+                placeholder.value = '';
+                placeholder.textContent = '-- Pilih Model --';
+                select.appendChild(placeholder);
+
+                availableModels.forEach(model => {
+                    const option = document.createElement('option');
+                    option.value = model.id;
+                    option.textContent = model.name;
+                    select.appendChild(option);
+                });
+
+                const savedModelId = localStorage.getItem('selectedModelId');
+                if (savedModelId) {
+                    select.value = savedModelId;
+                    if (fromServer) {
+                        loadSelectedModel();
+                        return;
+                    }
+                }
+
+                status.textContent = fromServer
+                    ? 'Pilih model untuk digunakan.'
+                    : 'Daftar model lokal dimuat. Jalankan server untuk load model.';
+            };
+
+            const applyErrorState = (message) => {
+                select.innerHTML = '';
+                const option = document.createElement('option');
+                option.value = '';
+                option.textContent = 'Gagal memuat daftar model';
+                select.appendChild(option);
+                status.textContent = message;
+            };
+
+            status.textContent = 'Memuat daftar model...';
+            fetch(`${API_BASE}/api/models`)
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('Gagal memuat daftar model dari server.');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    applyModelList(data.models, true);
+                })
+                .catch(() => {
+                    fetch('models/models.json', { cache: 'no-store' })
+                        .then(response => {
+                            if (!response.ok) {
+                                throw new Error('Gagal memuat daftar model lokal.');
+                            }
+                            return response.json();
+                        })
+                        .then(data => {
+                            applyModelList(data.models, false);
+                        })
+                        .catch(() => {
+                            applyErrorState('Gagal memuat daftar model. Pastikan server atau file models/models.json tersedia.');
+                        });
+                });
+        }
+
+        function formatModelDetails(model) {
+            if (!model) return '';
+
+            const details = [];
+            if (model.type) {
+                details.push(`Format: ${model.type}`);
+            }
+            if (model.location) {
+                details.push(`Lokasi: ${model.location}`);
+            }
+            if (Array.isArray(model.files) && model.files.length > 0) {
+                details.push(`Berkas: ${model.files.length}`);
+            }
+            return details.join(' | ');
+        }
+
+        function loadSelectedModel() {
+            const select = document.getElementById('modelSelect');
+            const status = document.getElementById('modelStatus');
+
+            if (!select || !status) return;
+
+            const selectedId = select.value;
+            if (!selectedId) {
+                status.textContent = 'Pilih model terlebih dahulu.';
+                currentModel = null;
+                localStorage.removeItem('selectedModelId');
+                return;
+            }
+
+            const model = availableModels.find(item => item.id === selectedId);
+            if (!model) {
+                status.textContent = 'Model tidak ditemukan di daftar.';
+                currentModel = null;
+                localStorage.removeItem('selectedModelId');
+                return;
+            }
+
+            status.textContent = 'Memuat model...';
+            fetch(`${API_BASE}/api/load-model`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ modelId: selectedId })
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(data => {
+                            throw new Error(data.message || 'Gagal memuat model.');
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    currentModel = data.model || model;
+                    localStorage.setItem('selectedModelId', selectedId);
+                    const detailText = formatModelDetails(currentModel);
+                    status.textContent = detailText
+                        ? `Model aktif: ${currentModel.name} — ${detailText}`
+                        : `Model aktif: ${currentModel.name}`;
+                })
+                .catch(error => {
+                    currentModel = null;
+                    localStorage.removeItem('selectedModelId');
+                    status.textContent = `Gagal memuat model: ${error.message}`;
+                });
+        }
+
         function sendChatMessage() {
             const input = document.getElementById('chatInput');
+            const sendBtn = document.getElementById('chatSendBtn');
             const message = input.value.trim();
             
             if (!message) return;
+
+            if (!currentModel) {
+                addChatMessage('Silakan pilih dan load model terlebih dahulu.', 'bot');
+                return;
+            }
             
             // Add user message
             addChatMessage(message, 'user');
             input.value = '';
-            
-            // Simulate bot response
-            setTimeout(() => {
-                let botResponse = 'Anda menanyakan tentang: ' + message;
-                if (selectedWeeks.size > 0) {
-                    botResponse += '\n\nBerdasarkan minggu yang Anda pilih (' + Array.from(selectedWeeks).join(', ') + '), ';
-                    botResponse += 'jawaban saya relevan dengan materi tersebut. ';
-                }
-                botResponse += 'Untuk informasi lebih lanjut, silakan konsultasikan dengan dosen Anda.';
-                addChatMessage(botResponse, 'bot');
-            }, 500);
+
+            const historySnapshot = chatHistory.slice();
+            chatHistory.push({ role: 'user', content: message });
+
+            const payload = {
+                message,
+                history: historySnapshot,
+                modelId: currentModel.id,
+                weeks: Array.from(selectedWeeks)
+            };
+
+            setChatLoading(true);
+            setChatStatus('Mengirim pertanyaan...');
+            if (sendBtn) {
+                sendBtn.disabled = true;
+            }
+            input.disabled = true;
+
+            const pendingMessage = addChatMessage('Sevi AI sedang menulis...', 'bot');
+            const controller = new AbortController();
+            const timeoutId = window.setTimeout(() => {
+                controller.abort();
+            }, 45000);
+
+            fetch(`${API_BASE}/api/chat`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload),
+                signal: controller.signal
+            })
+                .then(response => {
+                    if (!response.ok) {
+                        return response.json().then(data => {
+                            throw new Error(data.message || 'Gagal mendapatkan jawaban.');
+                        });
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    const reply = data.reply || 'Maaf, saya belum bisa memberikan jawaban saat ini.';
+                    if (pendingMessage) {
+                        pendingMessage.textContent = reply;
+                    } else {
+                        addChatMessage(reply, 'bot');
+                    }
+                    chatHistory.push({ role: 'assistant', content: reply });
+                    setChatStatus('Jawaban diterima.');
+                })
+                .catch(error => {
+                    const errorMessage = error.name === 'AbortError'
+                        ? 'Permintaan melebihi batas waktu. Coba kirim ulang atau kecilkan max token.'
+                        : `Terjadi kesalahan: ${error.message}`;
+                    if (pendingMessage) {
+                        pendingMessage.textContent = errorMessage;
+                    } else {
+                        addChatMessage(errorMessage, 'bot');
+                    }
+                    setChatStatus(errorMessage, true);
+                })
+                .finally(() => {
+                    window.clearTimeout(timeoutId);
+                    setChatLoading(false);
+                    if (sendBtn) {
+                        sendBtn.disabled = false;
+                    }
+                    input.disabled = false;
+                    input.focus();
+                });
         }
 
         function addChatMessage(text, sender) {
@@ -1238,6 +1526,28 @@
             messageDiv.textContent = text;
             messagesContainer.appendChild(messageDiv);
             messagesContainer.scrollTop = messagesContainer.scrollHeight;
+            return messageDiv;
+        }
+
+        function setChatStatus(text, isError) {
+            const statusEl = document.getElementById('chatStatus');
+            if (!statusEl) return;
+            statusEl.textContent = text || '';
+            if (isError) {
+                statusEl.classList.add('error');
+            } else {
+                statusEl.classList.remove('error');
+            }
+        }
+
+        function setChatLoading(isLoading) {
+            const loadingEl = document.getElementById('chatLoading');
+            if (!loadingEl) return;
+            if (isLoading) {
+                loadingEl.classList.add('show');
+            } else {
+                loadingEl.classList.remove('show');
+            }
         }
 
         function updateChatContent() {
@@ -1312,11 +1622,14 @@
         document.addEventListener('DOMContentLoaded', function() {
             // Initialize theme
             initializeTheme();
+
+            // Load model list
+            loadModelList();
             
             // Hide chat panel initially
             const chatPanel = document.querySelector('.chat-panel');
             if (chatPanel) {
-                chatPanel.style.display = 'none';
+                chatPanel.classList.add('d-none');
             }
             
             // Add event listener for floating chat button
@@ -1340,15 +1653,28 @@
                 <i class="fas fa-times"></i>
             </button>
         </div>
+        <div class="chat-model-bar">
+            <div class="model-label">
+                <i class="fas fa-microchip"></i> Model
+            </div>
+            <select class="form-select model-select" id="modelSelect" aria-label="Pilih model"></select>
+            <button class="btn btn-sm btn-outline-primary" onclick="loadSelectedModel()">Load</button>
+        </div>
+        <div class="model-status" id="modelStatus">Pilih model untuk digunakan.</div>
+        <div class="chat-request-status" id="chatStatus"></div>
         <div class="chat-messages" id="chatMessages">
             <div class="chat-message bot">
                 Halo! Saya Sevi AI, assistant pembelajaran Anda. Tanyakan apapun tentang materi yang sedang Anda pelajari. Pastikan Anda telah memilih minggu pembelajaran untuk mendapatkan jawaban yang lebih akurat.
             </div>
         </div>
+        <div class="chat-loading" id="chatLoading">
+            <div class="chat-loading-spinner" aria-hidden="true"></div>
+            <span>Sevi AI sedang menulis...</span>
+        </div>
         <div class="chat-footer">
             <div class="chat-input-group">
                 <input type="text" class="chat-input" id="chatInput" placeholder="Tanya Sevi AI..." onkeypress="if(event.key === 'Enter') sendChatMessage()">
-                <button class="chat-send-btn" onclick="sendChatMessage()">
+                <button class="chat-send-btn" id="chatSendBtn" onclick="sendChatMessage()">
                     <i class="fas fa-paper-plane"></i>
                 </button>
             </div>

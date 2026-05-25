@@ -1,0 +1,24 @@
+{
+  "models": [
+    {
+      "id": "qwen35-4b",
+      "name": "Qwen3.5 4B",
+      "type": "hf-safetensors",
+      "location": "e:/hoopla/Riset Dosen/model/qwen35-4B",
+      "quantization": {
+        "mode": "4bit",
+        "computeDtype": "float16",
+        "quantType": "nf4",
+        "doubleQuant": true
+      },
+      "description": "Model Qwen 4B untuk GPU 6GB dengan kebutuhan VRAM lebih ringan."
+    },
+    {
+      "id": "qwenidkb",
+      "name": "QwenIDKB",
+      "type": "hf-safetensors",
+      "location": "e:/hoopla/Riset Dosen/model/qwenidkb",
+      "description": "Model kedua di folder qwenidkb."
+    }
+  ]
+}
