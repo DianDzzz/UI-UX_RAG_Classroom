@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Mahasiswa - RAG Classroom</title>
+    
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg-primary: #1e1e24;
+            --bg-secondary: #2d2d31;
+            --bg-tertiary: #252529;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --border-color: #404040;
+            --accent-color: #00d4ff;
+            --navbar-bg: #212529;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            min-height: 100vh;
+        }
+
+        .navbar {
+            background-color: var(--navbar-bg) !important;
+            border-bottom: 2px solid var(--border-color);
+        }
+
+        .navbar-brand {
+            font-weight: 700;
+            font-size: 1.5rem;
+            color: var(--accent-color) !important;
+            letter-spacing: 1px;
+        }
+
+        .main-container {
+            padding: 2rem 1rem;
+        }
+
+        .page-header {
+            color: var(--text-primary);
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-course {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            height: 100%;
+        }
+
+        .card-course:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-color);
+            box-shadow: 0 5px 20px rgba(0, 212, 255, 0.3);
+        }
+
+        .card-course .card-body {
+            padding: 1.5rem;
+        }
+
+        .card-course .card-title {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 1.25rem;
+        }
+
+        .btn-primary {
+            background-color: var(--accent-color);
+            border-color: var(--accent-color);
+            color: #1e1e24;
+            border-radius: 8px;
+            font-weight: 700;
+            transition: all 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            background-color: #00b8d4;
+            border-color: #00b8d4;
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(0, 212, 255, 0.4);
+        }
+
+        .btn-outline-primary {
+            color: var(--accent-color);
+            border-color: var(--accent-color);
+            border-radius: 8px;
+        }
+
+        .btn-outline-primary:hover {
+            background-color: var(--accent-color);
+            color: #1e1e24;
+        }
+
+        .accordion {
+            --bs-accordion-bg: var(--bg-secondary);
+            --bs-accordion-border-color: var(--border-color);
+            --bs-accordion-btn-active-bg: var(--accent-color);
+            --bs-accordion-btn-active-border-color: var(--accent-color);
+            --bs-accordion-btn-active-color: #1e1e24;
+        }
+
+        .accordion-button {
+            color: var(--text-primary);
+            background-color: var(--bg-secondary);
+        }
+
+        .accordion-body {
+            background-color: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .form-control, .form-select {
+            background-color: var(--bg-tertiary);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 8px;
+            padding: 0.75rem 1rem;
+        }
+
+        .form-control:focus, .form-select:focus {
+            background-color: var(--bg-tertiary);
+            border-color: var(--accent-color);
+            color: var(--text-primary);
+            box-shadow: 0 0 0 0.3rem rgba(0, 212, 255, 0.15);
+        }
+
+        .check-all-container {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            padding: 0.75rem 1rem;
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            margin-bottom: 1rem;
+        }
+
+        .check-all-checkbox {
+            width: 20px;
+            height: 20px;
+            cursor: pointer;
+            accent-color: var(--accent-color);
+        }
+
+        .week-checkbox {
+            width: 24px;
+            height: 24px;
+            cursor: pointer;
+            accent-color: var(--accent-color);
+        }
+
+        .week-title {
+            color: var(--text-primary);
+            font-weight: 600;
+            font-size: 1.1rem;
+            margin: 0;
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem;
+            background-color: var(--bg-primary);
+            border-radius: 6px;
+            margin-bottom: 0.5rem;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-decoration: none;
+        }
+
+        .file-item:hover {
+            background-color: var(--border-color);
+            color: var(--accent-color);
+        }
+
+        .syllabus-section {
+            background-color: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .syllabus-title {
+            color: var(--accent-color);
+            font-weight: 700;
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+        }
+
+        /* Dark Mode Override */
+        body.dark-mode {
+            --bg-primary: #000000;
+            --bg-secondary: #000000;
+            --bg-tertiary: #111111;
+            --text-primary: #ffffff;
+            --text-secondary: #ffffff;
+            --border-color: #ffffff;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navbar -->
+    <nav class="navbar navbar-dark sticky-top">
+        <div class="container-fluid">
+            <span class="navbar-brand">
+                <i class="fas fa-graduation-cap"></i> Sevi AI - Mahasiswa
+            </span>
+            <div class="d-flex align-items-center gap-2">
+                <span class="text-light me-3" id="userName">Mahasiswa</span>
+                <button id="darkModeToggle" class="btn btn-outline-info btn-sm me-2">
+                    <i class="fas fa-moon"></i>
+                </button>
+                <button class="btn btn-outline-light btn-sm" onclick="handleLogout()">Logout</button>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Dashboard Mahasiswa -->
+    <div id="mahasiswaDashboard" class="main-container">
+        <h1 class="page-header">Dashboard Pembelajaran</h1>
+        <p class="text-muted mb-3">Pilih mata kuliah untuk memulai pembelajaran</p>
+        
+        <div class="row g-3" id="coursesList">
+            <!-- Courses akan di-load dari API -->
+        </div>
+    </div>
+
+    <!-- Detail Kelas Mahasiswa -->
+    <div id="kelasDetail" class="d-none main-container">
+        <div style="display: flex; gap: 1rem; margin-bottom: 1.5rem;">
+            <button class="btn btn-outline-primary" onclick="goBackToDashboard()">
+                <i class="fas fa-arrow-left"></i> Kembali ke Dashboard
+            </button>
+            <button class="btn btn-primary" onclick="openRagChatbot()">
+                <i class="fas fa-comment-dots"></i> Buka RAG Chatbot
+            </button>
+        </div>
+        
+        <h1 class="page-header" id="kelasTitle">Nama Mata Kuliah</h1>
+
+        <!-- Syllabus Section -->
+        <div class="syllabus-section">
+            <h5 class="syllabus-title">
+                <i class="fas fa-file-alt"></i> Silabus dan Deskripsi
+            </h5>
+            <p id="kelasDeskripsi">
+                Mata kuliah ini dirancang untuk memberikan pemahaman mendalam tentang konsep-konsep fundamental.
+            </p>
+        </div>
+
+        <!-- Check All Weeks -->
+        <div class="check-all-container">
+            <input type="checkbox" class="check-all-checkbox" id="checkAllWeeks" 
+                   onchange="toggleAllWeeks(this.checked)">
+            <label for="checkAllWeeks" style="margin: 0; cursor: pointer; flex: 1;">
+                <strong>Pilih Semua Minggu</strong>
+                <small style="display: block; color: var(--text-secondary); font-weight: 400;">
+                    untuk merangkum beberapa minggu sekaligus
+                </small>
+            </label>
+        </div>
+
+        <!-- Weeks Accordion -->
+        <div class="accordion" id="accordionWeeks">
+            <!-- Weeks akan di-generate di sini -->
+        </div>
+    </div>
+
+    <!-- RAG Chatbot Page -->
+    <div id="ragChatbotPage" class="d-none" style="display: flex; height: calc(100vh - 70px);">
+        <!-- Akan di-load dari RAG Chatbot module -->
+        <div style="flex: 1; display: flex; align-items: center; justify-content: center; color: var(--text-secondary);">
+            <div>
+                <p style="font-size: 1.2rem; font-weight: 600;">RAG Chatbot Loading...</p>
+                <p>Fitur chatbot sedang disiapkan</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentCourseId = null;
+        let currentCourseName = null;
+        let selectedWeeks = new Set();
+
+        // Load courses on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            // Initialize Dark Mode
+            const toggle = document.getElementById('darkModeToggle');
+            if (localStorage.getItem('dark-mode') === 'enabled') {
+                document.body.classList.add('dark-mode');
+                toggle.innerHTML = '<i class="fas fa-sun"></i>';
+            }
+
+            toggle.addEventListener('click', () => {
+                document.body.classList.toggle('dark-mode');
+                const icon = toggle.querySelector('i');
+                if (document.body.classList.contains('dark-mode')) {
+                    localStorage.setItem('dark-mode', 'enabled');
+                    icon.classList.replace('fa-moon', 'fa-sun');
+                } else {
+                    localStorage.setItem('dark-mode', 'disabled');
+                    icon.classList.replace('fa-sun', 'fa-moon');
+                }
+            });
+            
+            loadCourses();
+            document.getElementById('userName').textContent = 'Mahasiswa';
+        });
+
+        window.addEventListener('DOMContentLoaded', function() {
+            loadCourses();
+            document.getElementById('userName').textContent = 'Mahasiswa';
+        });
+
+        // Load courses from API
+        async function loadCourses() {
+            try {
+                const response = await fetch('/api/courses');
+                const data = await response.json();
+
+                if (!data.success) {
+                    console.error('Failed to load courses');
+                    return;
+                }
+
+                const coursesList = document.getElementById('coursesList');
+                coursesList.innerHTML = '';
+
+                data.data.forEach(course => {
+                    const col = document.createElement('div');
+                    col.className = 'col-md-6 col-lg-4';
+                    col.innerHTML = `
+                        <div class="card-course" onclick="goToKelasDetail(${course.id}, '${course.code}', '${course.name}')">
+                            <div class="card-body">
+                                <h5 class="card-title">${course.code}</h5>
+                                <p class="card-text">${course.name}</p>
+                                <small class="text-muted">${course.sks} SKS</small>
+                            </div>
+                        </div>
+                    `;
+                    coursesList.appendChild(col);
+                });
+            } catch (error) {
+                console.error('Error loading courses:', error);
+            }
+        }
+
+        // Navigate to course detail
+        function goToKelasDetail(courseId, code, name) {
+            currentCourseId = courseId;
+            currentCourseName = name;
+
+            document.getElementById('mahasiswaDashboard').classList.add('d-none');
+            document.getElementById('kelasDetail').classList.remove('d-none');
+            document.getElementById('ragChatbotPage').classList.add('d-none');
+
+            document.getElementById('kelasTitle').textContent = `${code} - ${name}`;
+            document.getElementById('kelasDeskripsi').textContent = name;
+
+            generateWeeks();
+        }
+
+        // Generate week accordion
+        async function generateWeeks() {
+            try {
+                const response = await fetch(`/api/courses/${currentCourseId}`);
+                const data = await response.json();
+
+                if (!data.success) return;
+
+                const accordion = document.getElementById('accordionWeeks');
+                accordion.innerHTML = '';
+
+                const course = data.data;
+                course.weeks.forEach(week => {
+                    const weekId = `week-${week.weekId}`;
+                    const item = document.createElement('div');
+                    item.className = 'accordion-item';
+
+                    let materialsHTML = '<p class="text-muted mb-2"><strong>Materi Pembelajaran:</strong></p>';
+                    if (week.materials.length === 0) {
+                        materialsHTML += '<p class="text-muted">Belum ada materi untuk minggu ini</p>';
+                    } else {
+                        week.materials.forEach(material => {
+                            materialsHTML += `
+                                <a href="${material.fileLink}" class="file-item">
+                                    <i class="fas fa-file"></i>
+                                    <span>${material.title}</span>
+                                </a>
+                            `;
+                        });
+                    }
+
+                    item.innerHTML = `
+                        <h2 class="accordion-header">
+                            <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse" data-bs-target="#${weekId}">
+                                <input type="checkbox" class="week-checkbox" data-week="${week.weekId}" 
+                                       onchange="updateCheckAll()" onclick="event.stopPropagation()">
+                                <span class="week-title ms-3">Minggu ${week.weekId}: ${week.topic}</span>
+                            </button>
+                        </h2>
+                        <div id="${weekId}" class="accordion-collapse collapse">
+                            <div class="accordion-body">
+                                ${materialsHTML}
+                                <div style="margin-top: 1.5rem;">
+                                    <button class="btn btn-primary btn-sm" onclick="summarizeWeek(${week.weekId})">
+                                        <i class="fas fa-sparkles"></i> Rangkum Pekan Ini
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+
+                    accordion.appendChild(item);
+                });
+            } catch (error) {
+                console.error('Error generating weeks:', error);
+            }
+        }
+
+        // Toggle all weeks
+        function toggleAllWeeks(checked) {
+            document.querySelectorAll('.week-checkbox').forEach(checkbox => {
+                checkbox.checked = checked;
+            });
+            updateCheckAll();
+        }
+
+        // Update check all status
+        function updateCheckAll() {
+            const checkboxes = document.querySelectorAll('.week-checkbox');
+            const checkedCount = Array.from(checkboxes).filter(cb => cb.checked).length;
+            const checkAllCheckbox = document.getElementById('checkAllWeeks');
+
+            if (checkAllCheckbox) {
+                checkAllCheckbox.checked = checkedCount === checkboxes.length && checkboxes.length > 0;
+            }
+
+            // Update selectedWeeks
+            selectedWeeks.clear();
+            checkboxes.forEach(checkbox => {
+                if (checkbox.checked) {
+                    selectedWeeks.add(parseInt(checkbox.getAttribute('data-week')));
+                }
+            });
+        }
+
+        // Go back to dashboard
+        function goBackToDashboard() {
+            document.getElementById('kelasDetail').classList.add('d-none');
+            document.getElementById('mahasiswaDashboard').classList.remove('d-none');
+            document.getElementById('ragChatbotPage').classList.add('d-none');
+            selectedWeeks.clear();
+        }
+
+        // Open RAG Chatbot
+        function openRagChatbot() {
+            document.getElementById('kelasDetail').classList.add('d-none');
+            document.getElementById('ragChatbotPage').classList.remove('d-none');
+            
+            // TODO: Load RAG Chatbot component here
+            alert('RAG Chatbot: Cakupan minggu yang dipilih: ' + 
+                  (selectedWeeks.size > 0 ? Array.from(selectedWeeks).join(', ') : 'Semua minggu'));
+        }
+
+        // Summarize week
+        function summarizeWeek(week) {
+            alert(`Merangkum Minggu ${week}...`);
+        }
+
+        // Logout
+        function handleLogout() {
+            window.location.href = 'index.html';
+        }
+    </script>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

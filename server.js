@@ -1,441 +1,522 @@
 const express = require('express');
-const session = require('express-session');
-const mysql = require('mysql2/promise');
-const bcrypt = require('bcryptjs');
-const cors = require('cors');
+const fs = require('fs');
+const path = require('path');
 require('dotenv').config();
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// ==================== Configuration ====================
+const STORAGE_BASE_PATH = path.join(__dirname, 'storage');
+const DATABASE_PATH = path.join(__dirname, 'database.json');
+
 // ==================== Middleware ====================
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
-app.use(cors());
 app.use(express.static('public'));
 
-// Session Configuration
-app.use(session({
-  secret: process.env.SESSION_SECRET || 'sevi-ai-secret-key-2024',
-  resave: false,
-  saveUninitialized: false,
-  cookie: { 
-    secure: false, // Set to true if using HTTPS
-    httpOnly: true,
-    maxAge: 1000 * 60 * 60 * 24 // 24 hours
-  }
-}));
+// ==================== Database Initialization ====================
 
-// ==================== Database Connection Pool ====================
-const pool = mysql.createPool({
-  host: process.env.DB_HOST || 'localhost',
-  user: process.env.DB_USER || 'root',
-  password: process.env.DB_PASSWORD || '',
-  database: process.env.DB_NAME || 'sevi_ai_db',
-  port: process.env.DB_PORT || 3306,
-  waitForConnections: true,
-  connectionLimit: 10,
-  queueLimit: 0
+// Initialize database.json if not exists
+function initializeDatabase() {
+  if (!fs.existsSync(DATABASE_PATH)) {
+    const initialData = {
+      courses: [
+        {
+          id: 1,
+          code: 'KKA',
+          name: 'Konsep Kecerdasan Artificial',
+          description: 'Pengenalan konsep dasar AI dan machine learning',
+          sks: 3,
+          weeks: [
+            { weekId: 1, topic: 'Pengenalan AI dan Machine Learning', materials: [] },
+            { weekId: 2, topic: 'Supervised Learning Basics', materials: [] },
+            { weekId: 3, topic: 'Classification Algorithms', materials: [] }
+          ]
+        },
+        {
+          id: 2,
+          code: 'Dasprog',
+          name: 'Dasar Pemrograman',
+          description: 'Fondasi pemrograman menggunakan berbagai bahasa',
+          sks: 4,
+          weeks: [
+            { weekId: 1, topic: 'Introduction to Programming', materials: [] },
+            { weekId: 2, topic: 'Variables and Data Types', materials: [] }
+          ]
+        },
+        {
+          id: 3,
+          code: 'Strukdat',
+          name: 'Struktur Data',
+          description: 'Pembelajaran struktur data dan algoritma',
+          sks: 3,
+          weeks: [
+            { weekId: 1, topic: 'Array and Linked List', materials: [] }
+          ]
+        },
+        {
+          id: 4,
+          code: 'SBD',
+          name: 'Sistem Basis Data',
+          description: 'Perancangan dan implementasi database',
+          sks: 3,
+          weeks: []
+        }
+      ]
+    };
+
+    fs.writeFileSync(DATABASE_PATH, JSON.stringify(initialData, null, 2));
+    console.log(`✅ Created database.json at: ${DATABASE_PATH}`);
+  }
+}
+
+// Create storage directory if not exists
+function initializeStorageDirectory() {
+  if (!fs.existsSync(STORAGE_BASE_PATH)) {
+    fs.mkdirSync(STORAGE_BASE_PATH, { recursive: true });
+    console.log(`✅ Created storage directory at: ${STORAGE_BASE_PATH}`);
+  }
+}
+
+// Helper: Read database
+function readDatabase() {
+  try {
+    const data = fs.readFileSync(DATABASE_PATH, 'utf8');
+    return JSON.parse(data);
+  } catch (error) {
+    console.error('Error reading database:', error);
+    return { courses: [] };
+  }
+}
+
+// Helper: Write database
+function writeDatabase(data) {
+  try {
+    fs.writeFileSync(DATABASE_PATH, JSON.stringify(data, null, 2));
+  } catch (error) {
+    console.error('Error writing database:', error);
+  }
+}
+
+// Helper: Generate unique ID
+function generateId(existingIds) {
+  return Math.max(...existingIds, 0) + 1;
+}
+
+// Helper: Create course storage directory
+function createCourseStorageDirectory(courseCode) {
+  const coursePath = path.join(STORAGE_BASE_PATH, courseCode.toLowerCase());
+  if (!fs.existsSync(coursePath)) {
+    fs.mkdirSync(coursePath, { recursive: true });
+  }
+  return coursePath;
+}
+
+// Helper: Create week storage directory
+function createWeekStorageDirectory(courseCode, weekId) {
+  const coursePath = createCourseStorageDirectory(courseCode);
+  const weekPath = path.join(coursePath, `minggu_${weekId}`);
+  if (!fs.existsSync(weekPath)) {
+    fs.mkdirSync(weekPath, { recursive: true });
+  }
+  return weekPath;
+}
+
+// ==================== API Routes ====================
+
+/**
+ * GET /api/courses
+ * Mengambil semua mata kuliah beserta minggu dan materi
+ */
+app.get('/api/courses', (req, res) => {
+    try {
+        let data = [];
+        if (fs.existsSync('database.json')) {
+            const fileContent = fs.readFileSync('database.json', 'utf-8');
+            data = fileContent ? JSON.parse(fileContent) : [];
+        }
+        return res.status(200).json({ success: true, data: data });
+    } catch (error) {
+        return res.status(500).json({ success: false, error: error.message });
+    }
 });
 
-// ==================== Auto-Migration Database ====================
-async function initializeDatabase() {
-  const connection = await pool.getConnection();
-  
+/**
+ * GET /api/courses/:courseId
+ * Mengambil detail mata kuliah tertentu
+ */
+app.get('/api/courses/:courseId', (req, res) => {
   try {
-    console.log('🔄 Checking and creating database tables...');
+    const db = readDatabase();
+    const course = db.courses.find(c => c.id === parseInt(req.params.courseId));
+    const course = db.find(c => c.id === req.params.courseId);
 
-    // Create users table
-    await connection.query(`
-      CREATE TABLE IF NOT EXISTS users (
-        id INT PRIMARY KEY AUTO_INCREMENT,
-        username VARCHAR(50) UNIQUE NOT NULL,
-        email VARCHAR(100),
-        password_hash VARCHAR(255) NOT NULL,
-        role ENUM('mahasiswa', 'dosen') NOT NULL DEFAULT 'mahasiswa',
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-    console.log('✅ Table users ready');
-
-    // Create courses table
-    await connection.query(`
-      CREATE TABLE IF NOT EXISTS courses (
-        id INT PRIMARY KEY AUTO_INCREMENT,
-        code VARCHAR(20) UNIQUE NOT NULL,
-        name VARCHAR(100) NOT NULL,
-        description TEXT,
-        sks INT DEFAULT 3,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-    console.log('✅ Table courses ready');
-
-    // Create materials table
-    await connection.query(`
-      CREATE TABLE IF NOT EXISTS materials (
-        id INT PRIMARY KEY AUTO_INCREMENT,
-        course_id INT NOT NULL,
-        minggu_ke INT NOT NULL CHECK (minggu_ke >= 1 AND minggu_ke <= 16),
-        judul VARCHAR(200) NOT NULL,
-        jenis_file ENUM('pdf', 'ppt', 'link') NOT NULL,
-        link_atau_file TEXT NOT NULL,
-        created_by INT NOT NULL,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
-        FOREIGN KEY (created_by) REFERENCES users(id) ON DELETE CASCADE,
-        INDEX idx_course_week (course_id, minggu_ke),
-        INDEX idx_course (course_id)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-    console.log('✅ Table materials ready');
-
-    // Create progress table
-    await connection.query(`
-      CREATE TABLE IF NOT EXISTS progress (
-        id INT PRIMARY KEY AUTO_INCREMENT,
-        user_id INT NOT NULL,
-        course_id INT NOT NULL,
-        minggu_ke INT NOT NULL CHECK (minggu_ke >= 1 AND minggu_ke <= 16),
-        is_completed BOOLEAN DEFAULT FALSE,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-        FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
-        UNIQUE KEY unique_progress (user_id, course_id, minggu_ke),
-        INDEX idx_user (user_id),
-        INDEX idx_course (course_id)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-    console.log('✅ Table progress ready');
-
-    // Create chat_history table
-    await connection.query(`
-      CREATE TABLE IF NOT EXISTS chat_history (
-        id INT PRIMARY KEY AUTO_INCREMENT,
-        user_id INT NOT NULL,
-        course_id INT NOT NULL,
-        pertanyaan TEXT NOT NULL,
-        jawaban TEXT,
-        is_verified BOOLEAN DEFAULT FALSE,
-        verified_by INT,
-        feedback TEXT,
-        minggu_ke INT,
-        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-        FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE,
-        FOREIGN KEY (verified_by) REFERENCES users(id) ON DELETE SET NULL,
-        INDEX idx_user (user_id),
-        INDEX idx_course (course_id)
-      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci
-    `);
-    console.log('✅ Table chat_history ready');
-
-    // Seed initial courses if empty
-    const [courses] = await connection.query('SELECT COUNT(*) as count FROM courses');
-    if (courses[0].count === 0) {
-      console.log('📚 Seeding initial courses...');
-      await connection.query(`
-        INSERT INTO courses (code, name, description, sks) VALUES
-        ('KKA', 'Konsep Kecerdasan Artificial', 'Pengenalan konsep dasar AI dan machine learning', 3),
-        ('Dasprog', 'Dasar Pemrograman', 'Fondasi pemrograman menggunakan berbagai bahasa', 4),
-        ('Strukdat', 'Struktur Data', 'Pembelajaran struktur data dan algoritma', 3),
-        ('SBD', 'Sistem Basis Data', 'Perancangan dan implementasi database', 3)
-      `);
-      console.log('✅ Initial courses seeded');
-    }
-
-    // Seed initial users if empty
-    const [users] = await connection.query('SELECT COUNT(*) as count FROM users');
-    if (users[0].count === 0) {
-      console.log('👥 Seeding initial users...');
-      const hashedMahasiswa = await bcrypt.hash('password123', 10);
-      const hashedDosen = await bcrypt.hash('password123', 10);
-      
-      await connection.query(`
-        INSERT INTO users (username, email, password_hash, role) VALUES
-        (?, ?, ?, 'mahasiswa'),
-        (?, ?, ?, 'dosen')
-      `, [
-        'mahasiswa_001', 'mahasiswa@sevi.ai', hashedMahasiswa,
-        'dosen_001', 'dosen@sevi.ai', hashedDosen
-      ]);
-      console.log('✅ Initial users seeded');
-    }
-
-    console.log('✅ Database initialization complete!\n');
-    connection.release();
-  } catch (error) {
-    console.error('❌ Database initialization error:', error);
-    connection.release();
-    throw error;
-  }
-}
-
-// ==================== Helper Functions ====================
-
-// Check if user is authenticated
-function isAuthenticated(req, res, next) {
-  if (!req.session.userId) {
-    return res.status(401).json({ 
-      success: false, 
-      message: 'Silakan login terlebih dahulu' 
-    });
-  }
-  next();
-}
-
-// Check if user is dosen
-function isDosen(req, res, next) {
-  if (req.session.role !== 'dosen') {
-    return res.status(403).json({ 
-      success: false, 
-      message: 'Akses ditolak. Hanya dosen yang dapat melakukan aksi ini.' 
-    });
-  }
-  next();
-}
-
-// ==================== Authentication Routes ====================
-
-// Register / Sign Up
-app.post('/api/auth/register', async (req, res) => {
-  try {
-    const { username, email, password, role } = req.body;
-
-    if (!username || !password) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Username dan password harus diisi' 
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
       });
     }
 
-    if (!['mahasiswa', 'dosen'].includes(role)) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Role tidak valid' 
-      });
-    }
-
-    const connection = await pool.getConnection();
-
-    // Check if username already exists
-    const [rows] = await connection.query('SELECT id FROM users WHERE username = ?', [username]);
-    if (rows.length > 0) {
-      connection.release();
-      return res.status(409).json({ 
-        success: false, 
-        message: 'Username sudah terdaftar' 
-      });
-    }
-
-    // Hash password
-    const hashedPassword = await bcrypt.hash(password, 10);
-
-    // Insert new user
-    const [result] = await connection.query(
-      'INSERT INTO users (username, email, password_hash, role) VALUES (?, ?, ?, ?)',
-      [username, email || null, hashedPassword, role]
-    );
-
-    connection.release();
-
-    res.status(201).json({ 
-      success: true, 
-      message: 'Pendaftaran berhasil. Silakan login.',
-      userId: result.insertId 
+    res.json({
+      success: true,
+      data: course
     });
   } catch (error) {
-    console.error('Register error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Terjadi kesalahan pada server' 
+    res.status(500).json({
+      success: false,
+      message: 'Error fetching course',
+      error: error.message
     });
   }
 });
 
-// Login
-app.post('/api/auth/login', async (req, res) => {
+/**
+ * POST /api/courses
+ * Menambahkan mata kuliah baru (auto-create storage directory)
+ * Body: { code, name, description, sks }
+ */
+app.post('/api/courses', (req, res) => {
   try {
-    const { username, password, role } = req.body;
+    const { code, name, description, sks } = req.body;
+    try {
+        console.log("Menerima request tambah matkul dengan data:", req.body);
+        const { name } = req.body;
+        if (!name) {
+            return res.status(400).json({ success: false, message: 'Nama mata kuliah harus diisi' });
+        }
 
-    if (!username || !password || !role) {
-      return res.status(400).json({ 
-        success: false, 
-        message: 'Username, password, dan role harus diisi' 
+    if (!code || !name) {
+      return res.status(400).json({
+        success: false,
+        message: 'Code dan name wajib diisi'
+      });
+    }
+        const data = readDatabase();
+
+    const db = readDatabase();
+        const newCourse = {
+            id: 'course_' + Date.now(),
+            code: name.substring(0, 3).toUpperCase(),
+            name: name,
+            description: '',
+            sks: 3,
+            weeks: []
+        };
+        data.push(newCourse);
+        writeDatabase(data);
+
+    // Check if code already exists
+    if (db.courses.some(c => c.code === code)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Code mata kuliah sudah ada'
+      });
+        const dirPath = path.join(storageDir, name.replace(/[^a-zA-Z0-9]/g, '_'));
+        if (!fs.existsSync(dirPath)) {
+            fs.mkdirSync(dirPath, { recursive: true });
+        }
+
+        console.log("Mata kuliah berhasil disimpan dan folder dibuat di:", dirPath);
+        return res.status(201).json({ success: true, course: newCourse });
+    } catch (error) {
+        console.error("SERVER ERROR SAAT TAMBAH MATKUL:", error);
+        return res.status(500).json({ success: false, error: error.message });
+    }
+
+    // Create new course
+    const newCourse = {
+      id: generateId(db.courses.map(c => c.id)),
+      code,
+      name,
+      description: description || '',
+      sks: sks || 3,
+      weeks: []
+    };
+
+    // Create storage directory
+    createCourseStorageDirectory(code);
+
+    // Add to database
+    db.courses.push(newCourse);
+    writeDatabase(db);
+
+    res.status(201).json({
+      success: true,
+      message: 'Mata kuliah berhasil ditambahkan',
+      data: newCourse
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error creating course',
+      error: error.message
+    });
+  }
+});
+
+/**
+ * POST /api/courses/:courseId/weeks
+ * Menambahkan minggu baru ke mata kuliah (auto-create folder minggu)
+ * Body: { topic }
+ */
+app.post('/api/courses/:courseId/weeks', (req, res) => {
+  try {
+    const { topic } = req.body;
+    const courseId = parseInt(req.params.courseId);
+    const courseId = req.params.courseId;
+
+    if (!topic) {
+      return res.status(400).json({
+        success: false,
+        message: 'Topic wajib diisi'
       });
     }
 
-    const connection = await pool.getConnection();
+    const db = readDatabase();
+    const course = db.courses.find(c => c.id === courseId);
+    const course = db.find(c => c.id === courseId);
 
-    // Get user by username and role
-    const [rows] = await connection.query(
-      'SELECT id, username, password_hash, role FROM users WHERE username = ? AND role = ?',
-      [username, role]
-    );
-
-    connection.release();
-
-    if (rows.length === 0) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Username atau role tidak ditemukan' 
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
       });
     }
 
-    const user = rows[0];
+    // Generate next week ID
+    const weekId = Math.max(...(course.weeks.map(w => w.weekId) || [0])) + 1;
 
-    // Compare password
-    const passwordMatch = await bcrypt.compare(password, user.password_hash);
-    if (!passwordMatch) {
-      return res.status(401).json({ 
-        success: false, 
-        message: 'Password salah' 
+    // Create new week
+    const newWeek = {
+      weekId,
+      topic,
+      materials: []
+    };
+
+    // Create storage directory for week
+    createWeekStorageDirectory(course.code, weekId);
+    const weekPath = path.join(storageDir, course.name.replace(/[^a-zA-Z0-9]/g, '_'), `minggu_${weekId}`);
+    if (!fs.existsSync(weekPath)) {
+        fs.mkdirSync(weekPath, { recursive: true });
+    }
+
+    // Add week to course
+    course.weeks.push(newWeek);
+    writeDatabase(db);
+
+    res.status(201).json({
+      success: true,
+      message: `Minggu ${weekId} berhasil ditambahkan`,
+      data: newWeek
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error creating week',
+      error: error.message
+    });
+  }
+});
+
+/**
+ * DELETE /api/courses/:courseId/weeks/:weekId
+ * Menghapus minggu dari mata kuliah
+ */
+app.delete('/api/courses/:courseId/weeks/:weekId', (req, res) => {
+  try {
+    const courseId = parseInt(req.params.courseId);
+    const courseId = req.params.courseId;
+    const weekId = parseInt(req.params.weekId);
+
+    const db = readDatabase();
+    const course = db.courses.find(c => c.id === courseId);
+    const course = db.find(c => c.id === courseId);
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
       });
     }
 
-    // Set session
-    req.session.userId = user.id;
-    req.session.username = user.username;
-    req.session.role = user.role;
+    const weekIndex = course.weeks.findIndex(w => w.weekId === weekId);
+    if (weekIndex === -1) {
+      return res.status(404).json({
+        success: false,
+        message: 'Week not found'
+      });
+    }
 
-    res.json({ 
-      success: true, 
-      message: 'Login berhasil',
-      user: {
-        id: user.id,
-        username: user.username,
-        role: user.role
+    // Delete week directory
+    const weekPath = path.join(STORAGE_BASE_PATH, course.code.toLowerCase(), `minggu_${weekId}`);
+    const weekPath = path.join(storageDir, course.name.replace(/[^a-zA-Z0-9]/g, '_'), `minggu_${weekId}`);
+    if (fs.existsSync(weekPath)) {
+      fs.rmSync(weekPath, { recursive: true });
+    }
+
+    // Remove from database
+    course.weeks.splice(weekIndex, 1);
+    writeDatabase(db);
+
+    res.json({
+      success: true,
+      message: `Minggu ${weekId} berhasil dihapus`
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error deleting week',
+      error: error.message
+    });
+  }
+});
+
+/**
+ * POST /api/courses/:courseId/weeks/:weekId/materials
+ * Menambahkan materi ke minggu tertentu
+ * Body: { title, fileType, fileLink }
+ */
+app.post('/api/courses/:courseId/weeks/:weekId/materials', (req, res) => {
+  try {
+    const { title, fileType, fileLink } = req.body;
+    const courseId = parseInt(req.params.courseId);
+    const weekId = parseInt(req.params.weekId);
+
+    if (!title || !fileType || !fileLink) {
+      return res.status(400).json({
+        success: false,
+        message: 'Title, fileType, dan fileLink wajib diisi'
+      });
+    }
+
+    const db = readDatabase();
+    const course = db.courses.find(c => c.id === courseId);
+
+    if (!course) {
+      return res.status(404).json({
+        success: false,
+        message: 'Course not found'
+      });
+    }
+
+    const week = course.weeks.find(w => w.weekId === weekId);
+    if (!week) {
+      return res.status(404).json({
+        success: false,
+        message: 'Week not found'
+      });
+    }
+
+    const existingIds = week.materials.map(m => m.id).filter(id => typeof id === 'number');
+    // Create new material
+    const newMaterial = {
+      id: generateId(week.materials.map(m => m.id || 0)),
+      id: Date.now(),
+      title,
+      fileType,
+      fileLink,
+      createdAt: new Date().toISOString()
+    };
+
+    // Add material to week
+    week.materials.push(newMaterial);
+    writeDatabase(db);
+
+    res.status(201).json({
+      success: true,
+      message: 'Materi berhasil ditambahkan',
+      data: newMaterial
+    });
+  } catch (error) {
+    res.status(500).json({
+      success: false,
+      message: 'Error creating material',
+      error: error.message
+    });
+  }
+});
+
+/**
+ * DELETE /api/materials/:materialId
+ * Menghapus materi (from any week in any course)
+ */
+app.delete('/api/materials/:materialId', (req, res) => {
+  try {
+    const materialId = parseInt(req.params.materialId);
+    const db = readDatabase();
+
+    let found = false;
+
+    for (const course of db.courses) {
+    for (const course of db) {
+      for (const week of course.weeks) {
+        const materialIndex = week.materials.findIndex(m => m.id === materialId);
+        if (materialIndex !== -1) {
+          week.materials.splice(materialIndex, 1);
+          found = true;
+          break;
+        }
       }
+      if (found) break;
+    }
+
+    if (!found) {
+      return res.status(404).json({
+        success: false,
+        message: 'Material not found'
+      });
+    }
+
+    writeDatabase(db);
+
+    res.json({
+      success: true,
+      message: 'Materi berhasil dihapus'
     });
   } catch (error) {
-    console.error('Login error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Terjadi kesalahan pada server' 
+    res.status(500).json({
+      success: false,
+      message: 'Error deleting material',
+      error: error.message
     });
   }
 });
 
-// Logout
-app.post('/api/auth/logout', (req, res) => {
-  req.session.destroy((err) => {
-    if (err) {
-      return res.status(500).json({ 
-        success: false, 
-        message: 'Gagal logout' 
-      });
-    }
-    res.json({ 
-      success: true, 
-      message: 'Logout berhasil' 
-    });
+// ==================== Health Check ====================
+app.get('/api/health', (req, res) => {
+  res.json({
+    success: true,
+    message: 'Server is running',
+    timestamp: new Date().toISOString()
   });
 });
 
-// Check Session
-app.get('/api/auth/session', (req, res) => {
-  if (req.session.userId) {
-    res.json({ 
-      success: true, 
-      user: {
-        id: req.session.userId,
-        username: req.session.username,
-        role: req.session.role
-      }
-    });
-  } else {
-    res.json({ 
-      success: false, 
-      message: 'Tidak ada sesi aktif' 
-    });
-  }
-});
-
-// ==================== Course Routes ====================
-
-// Get all courses
-app.get('/api/courses', async (req, res) => {
+// ==================== Start Server ====================
+async function startServer() {
   try {
-    const connection = await pool.getConnection();
-    const [courses] = await connection.query('SELECT * FROM courses');
-    connection.release();
+    // Initialize database and storage
+    initializeDatabase();
+    initializeStorageDirectory();
 
-    res.json({ 
-      success: true, 
-      data: courses 
+    // Start server
+    app.listen(PORT, () => {
+      console.log(`\n${'='.repeat(50)}`);
+      console.log(`🚀 RAG Classroom Server Running!`);
+      console.log(`   URL: http://localhost:${PORT}`);
+      console.log(`   Database: ${DATABASE_PATH}`);
+      console.log(`   Storage: ${STORAGE_BASE_PATH}`);
+      console.log(`${'='.repeat(50)}\n`);
     });
   } catch (error) {
-    console.error('Get courses error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Terjadi kesalahan' 
-    });
+    console.error('❌ Failed to start server:', error);
+    process.exit(1);
   }
-});
+}
 
-// Get course by ID
-app.get('/api/courses/:courseId', async (req, res) => {
-  try {
-    const { courseId } = req.params;
-    const connection = await pool.getConnection();
-    const [courses] = await connection.query('SELECT * FROM courses WHERE id = ?', [courseId]);
-    connection.release();
-
-    if (courses.length === 0) {
-      return res.status(404).json({ 
-        success: false, 
-        message: 'Mata kuliah tidak ditemukan' 
-      });
-    }
-
-    res.json({ 
-      success: true, 
-      data: courses[0] 
-    });
-  } catch (error) {
-    console.error('Get course error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Terjadi kesalahan' 
-    });
-  }
-});
-
-// ==================== Materials Routes ====================
-
-// Get materials by course and week
-app.get('/api/materials/:courseId/:mingguke', async (req, res) => {
-  try {
-    const { courseId, mingguke } = req.params;
-    const connection = await pool.getConnection();
-    
-    const [materials] = await connection.query(
-      `SELECT id, judul, jenis_file, link_atau_file, minggu_ke, created_at 
-       FROM materials 
-       WHERE course_id = ? AND minggu_ke = ?
-       ORDER BY created_at DESC`,
-      [courseId, mingguke]
-    );
-    
-    connection.release();
-
-    res.json({ 
-      success: true, 
-      data: materials 
-    });
-  } catch (error) {
-    console.error('Get materials error:', error);
-    res.status(500).json({ 
-      success: false, 
-      message: 'Terjadi kesalahan' 
-    });
-  }
-});
+startServer();
+ * @param {string} courseCode - Course code
 
 // Get all materials for a course (all weeks)
 app.get('/api/materials/:courseId', async (req, res) => {
@@ -464,17 +545,19 @@ app.get('/api/materials/:courseId', async (req, res) => {
       message: 'Terjadi kesalahan' 
     });
   }
+app.listen(PORT, () => {
+    console.log(`\n🚀 Server Running at http://localhost:${PORT}`);
 });
 
-// Add material (Dosen only)
+// Add material (Dosen only) - With automatic directory creation
 app.post('/api/materials', isAuthenticated, isDosen, async (req, res) => {
   try {
     const { courseId, mingguke, judul, jenisfile, linkfile } = req.body;
 
-    if (!courseId || !mingguke || !judul || !jenisfile || !linkfile) {
+    if (!courseId || !mingguke || !judul || !jenisfile) {
       return res.status(400).json({ 
         success: false, 
-        message: 'Semua field harus diisi' 
+        message: 'courseId, mingguke, judul, dan jenisfile harus diisi' 
       });
     }
 
@@ -487,18 +570,48 @@ app.post('/api/materials', isAuthenticated, isDosen, async (req, res) => {
 
     const connection = await pool.getConnection();
 
+    // Get course code to create directory
+    const [courses] = await connection.query(
+      'SELECT code FROM courses WHERE id = ?',
+      [courseId]
+    );
+
+    if (courses.length === 0) {
+      connection.release();
+      return res.status(404).json({
+        success: false,
+        message: 'Mata kuliah tidak ditemukan'
+      });
+    }
+
+    const courseCode = courses[0].code;
+
+    // Automatically create course-week directory structure
+    const weekDirPath = createCourseWeekDirectory(courseCode, mingguke);
+
+    let localFilePath = null;
+    let finalLinkOrFile = linkfile;
+
+    // If it's a file upload (not a link), store local path
+    if (jenisfile !== 'link' && linkfile && linkfile.startsWith('/')) {
+      localFilePath = path.join(weekDirPath, path.basename(linkfile));
+      finalLinkOrFile = `/api/files/${courseCode}/minggu_${mingguke}/${path.basename(linkfile)}`;
+    }
+
     const [result] = await connection.query(
-      `INSERT INTO materials (course_id, minggu_ke, judul, jenis_file, link_atau_file, created_by)
-       VALUES (?, ?, ?, ?, ?, ?)`,
-      [courseId, mingguke, judul, jenisfile, linkfile, req.session.userId]
+      `INSERT INTO materials (course_id, minggu_ke, judul, jenis_file, link_atau_file, local_file_path, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      [courseId, mingguke, judul, jenisfile, finalLinkOrFile, localFilePath, req.session.userId]
     );
 
     connection.release();
 
     res.status(201).json({ 
       success: true, 
-      message: 'Materi berhasil ditambahkan',
-      materialId: result.insertId 
+      message: 'Materi berhasil ditambahkan. Direktori dibuat secara otomatis.',
+      materialId: result.insertId,
+      directoryPath: weekDirPath,
+      localFilePath: localFilePath
     });
   } catch (error) {
     console.error('Add material error:', error);
@@ -708,6 +821,186 @@ app.post('/api/chat-history/:chatId/verify', isAuthenticated, isDosen, async (re
   }
 });
 
+// ==================== Local File Access Routes ====================
+
+/**
+ * Get list of files in a course-week directory
+ * GET /api/files/:courseCode/minggu_:mingguKe
+ */
+app.get('/api/files/:courseCode/minggu_:mingguKe', (req, res) => {
+  try {
+    const { courseCode, mingguKe } = req.params;
+
+    if (mingguKe < 1 || mingguKe > 16) {
+      return res.status(400).json({
+        success: false,
+        message: 'Minggu ke harus antara 1-16'
+      });
+    }
+
+    const files = getFilesInWeekDirectory(courseCode, mingguKe);
+    const fileDetails = files.map(file => {
+      const filePath = path.join(STORAGE_BASE_PATH, courseCode.toLowerCase(), `minggu_${mingguKe}`, file);
+      const stat = fs.statSync(filePath);
+      return {
+        name: file,
+        size: stat.size,
+        modified: stat.mtime,
+        url: `/api/download/${courseCode}/minggu_${mingguKe}/${file}`
+      };
+    });
+
+    res.json({
+      success: true,
+      courseCode: courseCode,
+      mingguKe: mingguKe,
+      files: fileDetails
+    });
+  } catch (error) {
+    console.error('Get files error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Terjadi kesalahan saat membaca file'
+    });
+  }
+});
+
+/**
+ * Download/Serve file from local storage
+ * GET /api/download/:courseCode/minggu_:mingguKe/:filename
+ */
+app.get('/api/download/:courseCode/minggu_:mingguKe/:filename', (req, res) => {
+  try {
+    const { courseCode, mingguKe, filename } = req.params;
+
+    if (mingguKe < 1 || mingguKe > 16) {
+      return res.status(400).json({
+        success: false,
+        message: 'Minggu ke harus antara 1-16'
+      });
+    }
+
+    // Security: Prevent directory traversal
+    if (filename.includes('..') || filename.includes('/') || filename.includes('\\')) {
+      return res.status(403).json({
+        success: false,
+        message: 'Invalid filename'
+      });
+    }
+
+    const filePath = path.join(STORAGE_BASE_PATH, courseCode.toLowerCase(), `minggu_${mingguKe}`, filename);
+    const normalizedPath = path.normalize(filePath);
+    const baseDir = path.normalize(STORAGE_BASE_PATH);
+
+    // Security: Ensure file is within storage directory
+    if (!normalizedPath.startsWith(baseDir)) {
+      return res.status(403).json({
+        success: false,
+        message: 'Access denied'
+      });
+    }
+
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({
+        success: false,
+        message: 'File tidak ditemukan'
+      });
+    }
+
+    // Set appropriate content-type based on file extension
+    const ext = path.extname(filename).toLowerCase();
+    const contentTypes = {
+      '.pdf': 'application/pdf',
+      '.ppt': 'application/vnd.ms-powerpoint',
+      '.pptx': 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      '.doc': 'application/msword',
+      '.docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      '.jpg': 'image/jpeg',
+      '.jpeg': 'image/jpeg',
+      '.png': 'image/png',
+      '.gif': 'image/gif',
+      '.mp4': 'video/mp4',
+      '.webm': 'video/webm',
+      '.txt': 'text/plain'
+    };
+
+    const contentType = contentTypes[ext] || 'application/octet-stream';
+    res.setHeader('Content-Type', contentType);
+    res.setHeader('Content-Disposition', `inline; filename="${filename}"`);
+
+    const fileStream = fs.createReadStream(filePath);
+    fileStream.pipe(res);
+  } catch (error) {
+    console.error('Download file error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Terjadi kesalahan saat mengunduh file'
+    });
+  }
+});
+
+/**
+ * Get storage statistics
+ * GET /api/storage/stats
+ */
+app.get('/api/storage/stats', isAuthenticated, isDosen, (req, res) => {
+  try {
+    let totalSize = 0;
+    let fileCount = 0;
+    const courseStats = {};
+
+    if (fs.existsSync(STORAGE_BASE_PATH)) {
+      const courses = fs.readdirSync(STORAGE_BASE_PATH);
+      
+      courses.forEach(course => {
+        const coursePath = path.join(STORAGE_BASE_PATH, course);
+        if (fs.statSync(coursePath).isDirectory()) {
+          courseStats[course] = { weeks: {}, totalSize: 0 };
+          
+          const weeks = fs.readdirSync(coursePath);
+          weeks.forEach(week => {
+            const weekPath = path.join(coursePath, week);
+            if (fs.statSync(weekPath).isDirectory()) {
+              const files = fs.readdirSync(weekPath);
+              let weekSize = 0;
+              
+              files.forEach(file => {
+                const filePath = path.join(weekPath, file);
+                const size = fs.statSync(filePath).size;
+                weekSize += size;
+                totalSize += size;
+                fileCount++;
+              });
+              
+              courseStats[course].weeks[week] = {
+                fileCount: files.length,
+                size: weekSize
+              };
+              courseStats[course].totalSize += weekSize;
+            }
+          });
+        }
+      });
+    }
+
+    res.json({
+      success: true,
+      storage: {
+        basePath: STORAGE_BASE_PATH,
+        totalSize: totalSize,
+        totalFiles: fileCount,
+        courses: courseStats
+      }
+    });
+  } catch (error) {
+    console.error('Storage stats error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Terjadi kesalahan'
+    });
+  }
+});
+
 // ==================== Error Handling ====================
 
 app.use((err, req, res, next) => {
@@ -725,9 +1018,20 @@ async function startServer() {
     await initializeDatabase();
     
     app.listen(PORT, () => {
-      console.log(`🚀 Sevi AI Server berjalan di http://localhost:${PORT}`);
-      console.log(`📊 Database: ${process.env.DB_NAME || 'sevi_ai_db'}`);
-      console.log(`🌐 Host: ${process.env.DB_HOST || 'localhost'}:${process.env.DB_PORT || 3306}`);
+      console.log(`\n🚀 Sevi AI Server (Local Mode) berjalan di http://localhost:${PORT}`);
+      console.log(`📊 Database: ${process.env.DB_NAME || 'sevi_ai_db'} (Local MySQL)`);
+      console.log(`🗄️  Storage Base: ${STORAGE_BASE_PATH}`);
+      console.log(`💾 File Storage: Lokal (tidak menggunakan cloud)`);
+      console.log(`\n📁 Struktur direktori akan dibuat otomatis:`);
+      console.log(`   └── storage/`);
+      console.log(`       ├── kka/minggu_1/, minggu_2/, ...`);
+      console.log(`       ├── dasprog/minggu_1/, minggu_2/, ...`);
+      console.log(`       ├── strukdat/minggu_1/, minggu_2/, ...`);
+      console.log(`       └── sbd/minggu_1/, minggu_2/, ...`);
+      console.log(`\n📡 API Endpoints untuk file:`);
+      console.log(`   - GET /api/files/:courseCode/minggu_:mingguKe`);
+      console.log(`   - GET /api/download/:courseCode/minggu_:mingguKe/:filename`);
+      console.log(`   - GET /api/storage/stats`);
       console.log(`\n✨ Server siap menerima request!\n`);
     });
   } catch (error) {
